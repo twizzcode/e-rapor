@@ -1,5 +1,7 @@
 import Image from "next/image"
 
+import { ReportIdentity } from "@/components/reports/report-identity"
+
 type Level = "Exceeding" | "Meeting" | "Developing" | "Emerging"
 
 type RubricItem = {
@@ -16,7 +18,6 @@ type Signer = {
 
 export function MonthlyReportDocument({
   school,
-  classGroup,
   grade,
   period,
   subjects,
@@ -32,7 +33,6 @@ export function MonthlyReportDocument({
     foundationLogoUrl: string | null
     stampUrl: string | null
   }
-  classGroup: { name: string }
   grade: number
   period: string
   subjects: RubricItem[]
@@ -40,6 +40,7 @@ export function MonthlyReportDocument({
   students: {
     id: string
     name: string
+    nis: string
     subjectLevels: Record<string, string>
     personalSocialLevels: Record<string, string>
     generalComment: string
@@ -74,24 +75,12 @@ export function MonthlyReportDocument({
           </header>
 
           <h2>Monthly Student Report</h2>
-          <dl className="report-identity">
-            <div>
-              <dt>Name</dt>
-              <dd>: {student.name}</dd>
-            </div>
-            <div>
-              <dt>Grade</dt>
-              <dd>: {grade}</dd>
-            </div>
-            <div>
-              <dt>Class</dt>
-              <dd>: {classGroup.name}</dd>
-            </div>
-            <div>
-              <dt>Month / Period</dt>
-              <dd>: {period}</dd>
-            </div>
-          </dl>
+          <ReportIdentity
+            name={student.name}
+            nis={student.nis}
+            grade={grade}
+            period={period}
+          />
 
           <ReportSection title="Academic Performance">
             <table>

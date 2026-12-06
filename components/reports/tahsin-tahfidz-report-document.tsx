@@ -17,6 +17,7 @@ export function TahsinTahfidzReportDocument({
   month,
   year,
   students,
+  stampUrl,
 }: {
   classGroup: { name: string }
   grade: number
@@ -24,6 +25,7 @@ export function TahsinTahfidzReportDocument({
   semester: number
   month: number
   year: number
+  stampUrl?: string | null
   students: {
     id: string
     name: string
@@ -33,7 +35,6 @@ export function TahsinTahfidzReportDocument({
     overallPerformance: string
     teacherNotes: string
     recommendation: string
-    reportDate: string | null
   }[]
 }) {
   const period = new Intl.DateTimeFormat("en", {
@@ -156,10 +157,19 @@ export function TahsinTahfidzReportDocument({
                     />
                   )}
                 </div>
+                {stampUrl && (
+                  <Image
+                    src={stampUrl}
+                    alt="School stamp"
+                    width={90}
+                    height={90}
+                    unoptimized
+                    className="report-stamp"
+                  />
+                )}
                 <strong>( {teacher.name} )</strong>
                 {teacher.nip && <small>NIP. {teacher.nip}</small>}
               </div>
-              <p>Date: {formatDate(student.reportDate)}</p>
             </footer>
           </article>
         )
@@ -221,10 +231,4 @@ function ChoiceLine({
 
 function displayNumber(value: number | null) {
   return value === null ? "—" : value
-}
-
-function formatDate(value: string | null) {
-  if (!value) return "—"
-  const [year, month, day] = value.split("-")
-  return `${day} / ${month} / ${year}`
 }

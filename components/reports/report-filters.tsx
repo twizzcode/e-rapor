@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 import { FileDownIcon } from "lucide-react"
 
+import { canLeaveReport } from "./report-autosave"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -81,7 +82,7 @@ export function ReportFilters({
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!classId) return
+    if (!classId || !canLeaveReport()) return
     const params = new URLSearchParams({
       reportType: initialReportType,
       classId,
@@ -96,7 +97,7 @@ export function ReportFilters({
   }
 
   function exportReport() {
-    if (!classId) return
+    if (!classId || !canLeaveReport()) return
     const path =
       initialReportType === "monthly"
         ? `/reports/monthly/export?${new URLSearchParams({ classId, month, year })}`
@@ -124,7 +125,12 @@ export function ReportFilters({
                 onValueChange={(value) => value && setClassId(value)}
               >
                 <SelectTrigger id="classId" className="w-full">
-                  <SelectValue placeholder="Select class" />
+                  <SelectValue placeholder="Select class">
+                    {classId
+                      ? (classes.find((item) => item.id === classId)?.name ??
+                        classId)
+                      : "Select class"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {classes.map((classGroup) => (

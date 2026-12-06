@@ -23,6 +23,7 @@ import {
   GraduationCapIcon,
   UsersRoundIcon,
   UserRoundIcon,
+  Layers3Icon,
 } from "lucide-react"
 
 const data = {
@@ -65,6 +66,11 @@ const data = {
       icon: <Building2Icon />,
     },
     {
+      title: "Tahsin/Tahfidz Groups",
+      url: "/quran-groups",
+      icon: <Layers3Icon />,
+    },
+    {
       title: "Subjects",
       url: "/subjects",
       icon: <BookOpenIcon />,
@@ -73,6 +79,11 @@ const data = {
       title: "Personal & Social",
       url: "/personal-social",
       icon: <HeartHandshakeIcon />,
+    },
+    {
+      title: "Tahsin/Tahfidz Comment Bank",
+      url: "/tahsin-comment-bank",
+      icon: <FileTextIcon />,
     },
   ],
   reports: [
@@ -87,8 +98,13 @@ const data = {
       icon: <FileTextIcon />,
     },
     {
-      title: "Tahsin Tahfidz Report",
+      title: "Monthly Tahsin/Tahfidz",
       url: "/reports/tahsin-tahfidz",
+      icon: <FileTextIcon />,
+    },
+    {
+      title: "Semester Tahsin/Tahfidz",
+      url: "/reports/tahsin-tahfidz-semester",
       icon: <FileTextIcon />,
     },
   ],

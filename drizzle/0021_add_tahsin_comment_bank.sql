@@ -1,0 +1,38 @@
+CREATE TABLE "tahsin_comment_template" (
+	"id" text PRIMARY KEY NOT NULL,
+	"body" text NOT NULL
+);
+--> statement-breakpoint
+INSERT INTO "tahsin_comment_template" ("id", "body") VALUES
+  ('tahsin.makharijul_huruf:Mumtaz', 'Articulates all Arabic letters with crisp accuracy, clarity, and consistency from their exact points of origin.'),
+  ('tahsin.shifatul_huruf:Mumtaz', 'Consistently applies intrinsic letter characteristics (hams, jahr, qalqalah, tafkhim, and tarqiq) throughout every verse.'),
+  ('tahsin.ahkamul_huruf_mad:Mumtaz', 'Demonstrates complete command of nun/mim sakinah rules and maintains exact vowel elongation (mad) durations.'),
+  ('tahsin.fluency_fashahah:Mumtaz', 'Recites effortlessly at a calm, measured tartil pace while observing accurate stopping (waqaf) and starting (ibtida'') rules.'),
+  ('tahsin.makharijul_huruf:Jayyid Jiddan', 'Pronounces letters accurately overall; needs minor consistency reinforcement on emphatic letters (isti''la: خ، ص، ض، ط، ظ، غ، ق).'),
+  ('tahsin.shifatul_huruf:Jayyid Jiddan', 'Applies letter attributes well, with only occasional inconsistency in strong echoing resonance (qalqalah kubra).'),
+  ('tahsin.ahkamul_huruf_mad:Jayyid Jiddan', 'Commands basic tajwid rules and mad durations well; needs slight attention to precision on mad aridh lissukun.'),
+  ('tahsin.fluency_fashahah:Jayyid Jiddan', 'Recites smoothly and at a steady tartil pace, requiring only 1–2 minor corrections on stopping signs (waqaf).'),
+  ('tahsin.makharijul_huruf:Jayyid', 'Articulates basic letters adequately; needs continued practice distinguishing closely articulated letters (e.g., س–ش, ح–هـ, ع–أ).'),
+  ('tahsin.shifatul_huruf:Jayyid', 'Understands fundamental letter traits but needs regular habit-building to avoid mixing heavy (tafkhim) and light (tarqiq) sounds.'),
+  ('tahsin.ahkamul_huruf_mad:Jayyid', 'Meets minimum tajwid passing standards; needs closer attention to maintaining consistent 2-count mad thabi''i lengths.'),
+  ('tahsin.fluency_fashahah:Jayyid', 'Reads verse-by-verse with fair fluency, though pacing occasionally becomes rushed or hesitant on longer verses.'),
+  ('tahsin.makharijul_huruf:Maqbul', 'Requires intensive guided practice to improve letter articulation accuracy and clear pronunciation of short vowels (harakat).'),
+  ('tahsin.shifatul_huruf:Maqbul', 'Needs dedicated coaching on fundamental letter characteristics, particularly qalqalah bounce and clear airflow (hams).'),
+  ('tahsin.ahkamul_huruf_mad:Maqbul', 'Inconsistent in applying core tajwid rules and vowel elongations; scheduled for structured remedial support.'),
+  ('tahsin.fluency_fashahah:Maqbul', 'Recitation remains hesitant; requires regular slow-paced guided reading (tahqiq) with the mentor to build fluency.'),
+  ('tahfidz.daily:Mumtaz', 'Exceptionally strong and firmly retained memorization (mutqin); recites fluently without prompts while maintaining accurate tajwid and calm tartil pacing.'),
+  ('tahfidz.exam:Mumtaz', 'PASSED IN A SINGLE SITTING — Exemplary retention (mutqin) and calm tartil recitation with at most 1–2 minor prompts.'),
+  ('tahfidz.daily:Jayyid Jiddan', 'Fluent and disciplined daily memorization submissions; requires only 1–2 gentle reminders on similar-sounding verses (mutasyabihat).'),
+  ('tahfidz.exam:Jayyid Jiddan', 'PASSED IN A SINGLE SITTING — Strong and fluent 1-Juz recitation with 3–5 minor examiner corrections; tajwid rules well maintained.'),
+  ('tahfidz.daily:Jayyid', 'Completed required semester surah targets at passing level; encouraged to do independent home revision (muraja''ah) to strengthen verse transitions.'),
+  ('tahfidz.exam:Jayyid', 'CONDITIONAL PASS — Completed 1-Juz recitation with 6–8 corrections; required to conduct targeted revision sessions with the mentor.'),
+  ('tahfidz.daily:Maqbul', 'Frequently confuses verse sequences and requires substantial prompting (talqin); needs structured daily revision and closer supervision.'),
+  ('tahfidz.exam:Maqbul', 'NOT PASSED (RE-EXAMINATION SCHEDULED) — Exceeded 8 pauses/corrections; scheduled for re-testing (i''adah) following intensive revision.'),
+  ('mentor.progress:Mumtaz', 'Alhamdulillah, the student achieved outstanding results this semester, demonstrating calm tartil recitation and deeply retained memorization (mutqin). Keep up this exemplary discipline as the student advances to the next Juz.'),
+  ('mentor.home_support:Mumtaz', 'Parents are encouraged to continue listening to the student''s daily 15-minute revision (muraja''ah) after Maghrib so existing memorization remains rock-solid alongside new targets.'),
+  ('mentor.progress:Jayyid Jiddan', 'Alhamdulillah, the student''s Tahsin and Tahfidz progress has been very strong and exceeded semester expectations. Continued focus on emphatic letters (isti''la) and similar verses (mutasyabihat) will elevate recitation even further.'),
+  ('mentor.home_support:Jayyid Jiddan', 'Kindly support a consistent 15-minute daily revision routine at home after Maghrib, paying special attention to similar verse endings and heavy letter articulation.'),
+  ('mentor.progress:Jayyid', 'The student worked steadily to fulfill all minimum passing standards this semester. With more consistent daily practice, fluency and confidence in connecting verses will continue to grow.'),
+  ('mentor.home_support:Jayyid', 'Parental support is warmly requested to accompany daily home revision and monitor vowel elongations (mad) so the student''s fluency strengthens before moving to new surahs.'),
+  ('mentor.progress:Maqbul', 'The student shows positive enthusiasm in class, though closer guidance is still needed to strengthen letter articulation (makhraj) and retain earlier memorization during remedial sessions.'),
+  ('mentor.home_support:Maqbul', 'Close home-school partnership is essential; parents are kindly asked to listen to the student''s Qur''an reading and short surah revision every evening to support remedial progress.');

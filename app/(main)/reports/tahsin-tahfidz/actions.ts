@@ -8,7 +8,8 @@ import { revalidatePath } from "next/cache"
 
 import { db } from "@/db"
 import {
-  classMember,
+  quranGroup,
+  quranGroupMember,
   tahsinTahfidzReport,
   teacher,
   type TahsinTahfidzWeek,
@@ -24,11 +25,10 @@ export type BulkTahsinTahfidzReportRow = {
   overallPerformance: string
   teacherNotes: string
   recommendation: string
-  reportDate: string
 }
 
 export type BulkTahsinTahfidzReportInput = {
-  classId: string
+  groupId: string
   teacherId: string
   semester: number
   month: number
@@ -52,10 +52,10 @@ export async function saveTahsinTahfidzReports(
     return { error: "Only teachers can update reports." }
   }
 
-  const classId = cleanId(input.classId)
+  const groupId = cleanId(input.groupId)
   const teacherId = cleanId(input.teacherId)
   if (
-    !classId ||
+    !groupId ||
     !teacherId ||
     ![1, 2].includes(input.semester) ||
     !Number.isInteger(input.month) ||
@@ -79,11 +79,12 @@ export async function saveTahsinTahfidzReports(
   }
   const validReports = reports as BulkTahsinTahfidzReportRow[]
 
-  const [classMembers, selectedTeacher] = await Promise.all([
+  const [groupMembers, selectedGroup, selectedTeacher] = await Promise.all([
     db
-      .select({ studentId: classMember.studentId })
-      .from(classMember)
-      .where(eq(classMember.classId, classId)),
+      .select({ studentId: quranGroupMember.studentId })
+      .from(quranGroupMember)
+      .where(eq(quranGroupMember.groupId, groupId)),
+    db.query.quranGroup.findFirst({ where: eq(quranGroup.id, groupId) }),
     db
       .select({ id: user.id })
       .from(user)
@@ -97,10 +98,11 @@ export async function saveTahsinTahfidzReports(
       )
       .limit(1),
   ])
-  const memberIds = new Set(classMembers.map((row) => row.studentId))
+  const memberIds = new Set(groupMembers.map((row) => row.studentId))
   if (
+    !selectedGroup ||
+    selectedGroup.mentorId !== teacherId ||
     selectedTeacher.length !== 1 ||
-    memberIds.size !== validReports.length ||
     validReports.some((report) => !memberIds.has(report.studentId))
   ) {
     return { error: "Report contains invalid students or teacher." }
@@ -113,7 +115,8 @@ export async function saveTahsinTahfidzReports(
         .values({
           id: randomUUID(),
           studentId: report.studentId,
-          classId,
+          classId: null,
+          groupId,
           teacherId,
           semester: input.semester,
           month: input.month,
@@ -124,7 +127,6 @@ export async function saveTahsinTahfidzReports(
           overallPerformance: report.overallPerformance,
           teacherNotes: report.teacherNotes,
           recommendation: report.recommendation,
-          reportDate: report.reportDate || null,
         })
         .onConflictDoUpdate({
           target: [
@@ -135,14 +137,14 @@ export async function saveTahsinTahfidzReports(
             tahsinTahfidzReport.teacherId,
           ],
           set: {
-            classId,
+            classId: null,
+            groupId,
             levelCategory: report.levelCategory,
             weeks: report.weeks,
             targetAchievement: report.targetAchievement,
             overallPerformance: report.overallPerformance,
             teacherNotes: report.teacherNotes,
             recommendation: report.recommendation,
-            reportDate: report.reportDate || null,
             updatedAt: new Date(),
           },
         })
@@ -162,7 +164,6 @@ export async function saveTahsinTahfidzReports(
 function cleanReport(value: BulkTahsinTahfidzReportRow) {
   const studentId = cleanId(value.studentId)
   const weeks = cleanWeeks(value.weeks)
-  const reportDate = cleanDate(value.reportDate)
   if (
     !studentId ||
     !levelCategories.includes(value.levelCategory) ||
@@ -172,8 +173,7 @@ function cleanReport(value: BulkTahsinTahfidzReportRow) {
     typeof value.teacherNotes !== "string" ||
     value.teacherNotes.trim().length > 1200 ||
     typeof value.recommendation !== "string" ||
-    value.recommendation.trim().length > 1200 ||
-    reportDate === null
+    value.recommendation.trim().length > 1200
   ) {
     return null
   }
@@ -185,7 +185,6 @@ function cleanReport(value: BulkTahsinTahfidzReportRow) {
     overallPerformance: value.overallPerformance,
     teacherNotes: value.teacherNotes.trim(),
     recommendation: value.recommendation.trim(),
-    reportDate,
   }
 }
 
@@ -229,18 +228,6 @@ function cleanNumber(value: unknown) {
         value <= 10000
       ? value
       : undefined
-}
-
-function cleanDate(value: unknown) {
-  if (value === "") return ""
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return null
-  }
-  const date = new Date(`${value}T00:00:00Z`)
-  return Number.isNaN(date.valueOf()) ||
-    date.toISOString().slice(0, 10) !== value
-    ? null
-    : value
 }
 
 function cleanText(value: unknown, maximum: number) {

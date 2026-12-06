@@ -137,6 +137,11 @@ export const schoolProfile = pgTable("school_profile", {
     .notNull(),
 })
 
+export const tahsinCommentTemplate = pgTable("tahsin_comment_template", {
+  id: text("id").primaryKey(),
+  body: text("body").notNull(),
+})
+
 export const student = pgTable("student", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -187,6 +192,31 @@ export const classMember = pgTable("class_member", {
   classId: text("class_id")
     .notNull()
     .references(() => classGroup.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+})
+
+export const quranGroup = pgTable("quran_group", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  mentorId: text("mentor_id").references(() => user.id, {
+    onDelete: "set null",
+  }),
+  active: boolean("active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => /* @__PURE__ */ new Date())
+    .notNull(),
+})
+
+export const quranGroupMember = pgTable("quran_group_member", {
+  studentId: text("student_id")
+    .primaryKey()
+    .references(() => student.id, { onDelete: "cascade" }),
+  groupId: text("group_id")
+    .notNull()
+    .references(() => quranGroup.id, { onDelete: "cascade" }),
   position: integer("position").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 })
@@ -259,6 +289,7 @@ export const monthlyReport = pgTable(
       .$type<Record<string, string>>()
       .notNull(),
     generalComment: text("general_comment").notNull(),
+    reportDate: date("report_date"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -293,6 +324,7 @@ export const semesterReport = pgTable(
       .$type<Record<string, string>>()
       .notNull(),
     generalComment: text("general_comment").notNull(),
+    reportDate: date("report_date"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()
@@ -323,12 +355,15 @@ export const tahsinTahfidzReport = pgTable(
     studentId: text("student_id")
       .notNull()
       .references(() => student.id, { onDelete: "cascade" }),
-    classId: text("class_id")
-      .notNull()
-      .references(() => classGroup.id, { onDelete: "cascade" }),
+    classId: text("class_id").references(() => classGroup.id, {
+      onDelete: "set null",
+    }),
     teacherId: text("teacher_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
+    groupId: text("group_id").references(() => quranGroup.id, {
+      onDelete: "set null",
+    }),
     semester: integer("semester").notNull(),
     month: integer("month").notNull(),
     year: integer("year").notNull(),
@@ -352,6 +387,71 @@ export const tahsinTahfidzReport = pgTable(
       table.month,
       table.semester,
       table.teacherId
+    ),
+  ]
+)
+
+export type TahsinSemesterPayload = {
+  curriculumTarget: string
+  cumulativeMemorization: string
+  currentStage: string
+  tahsin: Record<string, { score: number | null; description: string }>
+  dailyMemorization: Array<{
+    juz: number
+    surahNumber: number
+    surahName: string
+    verseRange: string
+    status: string
+    fluency: number | null
+    tajwid: number | null
+    remarks: string
+  }>
+  visibleExamJuz?: number[]
+  exams: Array<{
+    juz: number | null
+    examDate: string
+    fluency: number | null
+    tajwid: number | null
+    corrections: number | null
+    status: string
+    remarks: string
+  }>
+  adab: Record<string, { grade: string; remarks: string }>
+  overallPredicate: string
+  mentorNotes: string
+  homeSupport: string
+  issueCity?: string
+  issueDate?: string
+}
+
+export const tahsinSemesterReport = pgTable(
+  "tahsin_semester_report",
+  {
+    id: text("id").primaryKey(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => student.id, { onDelete: "cascade" }),
+    groupId: text("group_id")
+      .notNull()
+      .references(() => quranGroup.id, { onDelete: "cascade" }),
+    mentorId: text("mentor_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    academicYear: integer("academic_year").notNull(),
+    semester: integer("semester").notNull(),
+    status: text("status").default("draft").notNull(),
+    payload: jsonb("payload").$type<TahsinSemesterPayload>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("tahsin_semester_report_student_period_idx").on(
+      table.studentId,
+      table.academicYear,
+      table.semester
     ),
   ]
 )

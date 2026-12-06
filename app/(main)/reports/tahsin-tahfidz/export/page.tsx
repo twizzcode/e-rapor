@@ -7,17 +7,15 @@ import { ReportLayoutEditor } from "@/components/reports/report-layout-editor"
 import { TahsinTahfidzReportDocument } from "@/components/reports/tahsin-tahfidz-report-document"
 import { db } from "@/db"
 import {
-  classGroup,
-  classMember,
+  quranGroup,
+  quranGroupMember,
+  schoolProfile,
   student,
   tahsinTahfidzReport,
   teacher,
   user,
 } from "@/db/schema"
-import {
-  getAcademicPeriodFromDate,
-  getSemesterInYear,
-} from "@/lib/academic-period"
+import { getSemesterInYear } from "@/lib/academic-period"
 import { createR2DataUrl } from "@/lib/r2"
 
 export const metadata: Metadata = {
@@ -29,29 +27,28 @@ export default async function TahsinTahfidzExportPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    classId?: string
+    groupId?: string
     teacherId?: string
     month?: string
     year?: string
   }>
 }) {
   const query = await searchParams
-  const classId = cleanId(query.classId)
+  const groupId = cleanId(query.groupId)
   const teacherId = cleanId(query.teacherId)
   const month = validNumber(query.month, 1, 12)
   const year = validNumber(query.year, 2020, 2100)
-  if (!classId || !teacherId || !month || !year) notFound()
+  if (!groupId || !teacherId || !month || !year) notFound()
   const semester = getSemesterInYear(month)
 
-  const [classRow, teacherRow, reports] = await Promise.all([
+  const [groupRow, teacherRow, reports, school] = await Promise.all([
     db
       .select({
-        id: classGroup.id,
-        name: classGroup.name,
-        cohortYear: classGroup.cohortYear,
+        id: quranGroup.id,
+        name: quranGroup.name,
       })
-      .from(classGroup)
-      .where(eq(classGroup.id, classId))
+      .from(quranGroup)
+      .where(eq(quranGroup.id, groupId))
       .limit(1),
     db
       .select({
@@ -74,33 +71,34 @@ export default async function TahsinTahfidzExportPage({
         overallPerformance: tahsinTahfidzReport.overallPerformance,
         teacherNotes: tahsinTahfidzReport.teacherNotes,
         recommendation: tahsinTahfidzReport.recommendation,
-        reportDate: tahsinTahfidzReport.reportDate,
       })
       .from(tahsinTahfidzReport)
       .innerJoin(student, eq(student.id, tahsinTahfidzReport.studentId))
-      .innerJoin(classMember, eq(classMember.studentId, student.id))
+      .innerJoin(quranGroupMember, eq(quranGroupMember.studentId, student.id))
       .where(
         and(
-          eq(tahsinTahfidzReport.classId, classId),
+          eq(tahsinTahfidzReport.groupId, groupId),
           eq(tahsinTahfidzReport.teacherId, teacherId),
           eq(tahsinTahfidzReport.semester, semester),
           eq(tahsinTahfidzReport.month, month),
           eq(tahsinTahfidzReport.year, year)
         )
       )
-      .orderBy(asc(classMember.position), asc(student.name)),
+      .orderBy(asc(quranGroupMember.position), asc(student.name)),
+    db.query.schoolProfile.findFirst({
+      where: eq(schoolProfile.id, "main"),
+      columns: { stampKey: true },
+    }),
   ])
-  if (!classRow[0] || !teacherRow[0]) notFound()
+  if (!groupRow[0] || !teacherRow[0]) notFound()
 
-  const grade = getAcademicPeriodFromDate(
-    classRow[0].cohortYear,
-    year,
-    month
-  ).grade
+  const grade = 0
   const tahfidzTeacher = teacherRow[0]
-  const signatureUrl = tahfidzTeacher.signatureKey
-    ? await createR2DataUrl(tahfidzTeacher.signatureKey)
-    : null
+  const [signatureUrl, stampUrl] = await Promise.all(
+    [tahfidzTeacher.signatureKey, school?.stampKey].map((key) =>
+      key ? createR2DataUrl(key) : null
+    )
+  )
   const period = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric",
@@ -115,8 +113,8 @@ export default async function TahsinTahfidzExportPage({
             Tahsin Tahfidz Report Export
           </h1>
           <p className="text-xs text-muted-foreground">
-            {classRow[0].name} · Grade {grade} · {period} · Semester {semester}{" "}
-            · {reports.length} students
+            {groupRow[0].name} · {period} · Semester {semester} ·{" "}
+            {reports.length} students
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -126,18 +124,20 @@ export default async function TahsinTahfidzExportPage({
             periodLabel={periodLabel}
             grade={grade}
             disabled={!reports.length}
+            showStampOption={Boolean(stampUrl)}
           />
         </div>
       </div>
       {reports.length ? (
         <TahsinTahfidzReportDocument
-          classGroup={classRow[0]}
+          classGroup={groupRow[0]}
           grade={grade}
           teacher={{
             name: tahfidzTeacher.name,
             nip: tahfidzTeacher.nip,
             signatureUrl,
           }}
+          stampUrl={stampUrl}
           semester={semester}
           month={month}
           year={year}
@@ -150,7 +150,6 @@ export default async function TahsinTahfidzExportPage({
             overallPerformance: report.overallPerformance,
             teacherNotes: report.teacherNotes,
             recommendation: report.recommendation,
-            reportDate: report.reportDate,
           }))}
         />
       ) : (

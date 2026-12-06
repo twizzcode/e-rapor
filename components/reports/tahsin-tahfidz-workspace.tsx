@@ -11,22 +11,17 @@ import {
   keyColumn,
 } from "react-datasheet-grid"
 import { FileDownIcon } from "lucide-react"
-import { toast } from "sonner"
+import {
+  canLeaveReport,
+  changedReportRows,
+  ReportAutosaveStatus,
+  useReportAutosave,
+} from "./report-autosave"
 
 import {
   saveTahsinTahfidzReports,
   type BulkTahsinTahfidzReportRow,
 } from "@/app/(main)/reports/tahsin-tahfidz/actions"
-import {
-  AlertDialog,
-  AlertDialogActionButton,
-  AlertDialogCancelButton,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -63,7 +58,6 @@ type GridRow = {
   targetAchievement: string
   overallPerformance: string
   totalLines: number | null
-  reportDate: string
   teacherNotes: string
   recommendation: string
 }
@@ -87,93 +81,68 @@ const months = [
 ]
 
 export function TahsinTahfidzWorkspace({
-  classes,
-  teachers,
-  initialClassId,
+  groups,
+  initialGroupId,
   initialTeacherId,
   initialSemester,
   initialMonth,
   initialYear,
-  initialGrade,
-  initialClassName,
+  initialGroupName,
   initialStudents,
   canManage,
 }: {
-  classes: Option[]
-  teachers: Option[]
-  initialClassId: string
+  groups: (Option & { mentorId: string | null })[]
+  initialGroupId: string
   initialTeacherId: string
   initialSemester: string
   initialMonth: string
   initialYear: string
-  initialGrade: number
-  initialClassName: string
+  initialGroupName: string
   initialStudents: StudentReport[]
   canManage: boolean
 }) {
   const router = useRouter()
-  const [classId, setClassId] = React.useState(initialClassId)
+  const [groupId, setGroupId] = React.useState(initialGroupId)
   const [teacherId, setTeacherId] = React.useState(initialTeacherId)
   const [month, setMonth] = React.useState(initialMonth)
   const [year, setYear] = React.useState(initialYear)
   const [students, setStudents] = React.useState(initialStudents)
-  const [savedSnapshot, setSavedSnapshot] = React.useState(() =>
-    JSON.stringify(initialStudents)
-  )
   const [activeTab, setActiveTab] = React.useState<Tab>("week-1")
-  const [pending, startTransition] = React.useTransition()
-  const [leaveOpen, setLeaveOpen] = React.useState(false)
-  const [nextUrl, setNextUrl] = React.useState("")
-  const isDirty = JSON.stringify(students) !== savedSnapshot
-
-  React.useEffect(() => {
-    if (!isDirty) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [isDirty])
-
-  React.useEffect(() => {
-    if (!isDirty || pending) return
-    function interceptNavigation(event: MouseEvent) {
-      if (
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      ) {
-        return
-      }
-      const link = (event.target as Element).closest(
-        "a[href]"
-      ) as HTMLAnchorElement | null
-      if (
-        !link ||
-        link.target === "_blank" ||
-        link.origin !== location.origin
-      ) {
-        return
-      }
-      const destination = `${link.pathname}${link.search}${link.hash}`
-      if (
-        destination === `${location.pathname}${location.search}${location.hash}`
-      ) {
-        return
-      }
-      event.preventDefault()
-      event.stopPropagation()
-      setNextUrl(destination)
-      setLeaveOpen(true)
-    }
-    document.addEventListener("click", interceptNavigation, true)
-    return () =>
-      document.removeEventListener("click", interceptNavigation, true)
-  }, [isDirty, pending])
+  const canSave = canManage && Boolean(initialGroupId && initialTeacherId)
+  const autosave = useReportAutosave(students, canManage, (draft, saved) => {
+    if (!canSave)
+      return Promise.resolve({ error: "Assign an active mentor first." })
+    return saveTahsinTahfidzReports({
+      groupId: initialGroupId,
+      teacherId: initialTeacherId,
+      semester: Number(initialSemester),
+      month: Number(initialMonth),
+      year: Number(initialYear),
+      reports: changedReportRows(draft, saved).map(
+        ({
+          studentId,
+          levelCategory,
+          weeks,
+          targetAchievement,
+          overallPerformance,
+          teacherNotes,
+          recommendation,
+        }) => ({
+          studentId,
+          levelCategory,
+          weeks,
+          targetAchievement,
+          overallPerformance,
+          teacherNotes,
+          recommendation,
+        })
+      ),
+    })
+  })
 
   function setupUrl(exportReport = false) {
     const params = new URLSearchParams({
-      classId,
+      groupId,
       teacherId,
       month,
       year,
@@ -184,17 +153,12 @@ export function TahsinTahfidzWorkspace({
   }
 
   function requestNavigation(url: string) {
-    if (isDirty) {
-      setNextUrl(url)
-      setLeaveOpen(true)
-    } else {
-      router.push(url)
-    }
+    if (canLeaveReport()) router.push(url)
   }
 
   function applyFilters(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (classId && teacherId) requestNavigation(setupUrl())
+    if (groupId) requestNavigation(setupUrl())
   }
 
   function updateWeek(weekIndex: number, rows: GridRow[]) {
@@ -227,7 +191,6 @@ export function TahsinTahfidzWorkspace({
               levelCategory: row.levelCategory,
               targetAchievement: row.targetAchievement,
               overallPerformance: row.overallPerformance,
-              reportDate: row.reportDate,
             }
           : student
       })
@@ -249,34 +212,6 @@ export function TahsinTahfidzWorkspace({
     )
   }
 
-  function handleSave() {
-    startTransition(async () => {
-      const reports = students.map((student) => ({
-        studentId: student.studentId,
-        levelCategory: student.levelCategory,
-        weeks: student.weeks,
-        targetAchievement: student.targetAchievement,
-        overallPerformance: student.overallPerformance,
-        teacherNotes: student.teacherNotes,
-        recommendation: student.recommendation,
-        reportDate: student.reportDate,
-      }))
-      const result = await saveTahsinTahfidzReports({
-        classId: initialClassId,
-        teacherId: initialTeacherId,
-        semester: Number(initialSemester),
-        month: Number(initialMonth),
-        year: Number(initialYear),
-        reports,
-      })
-      if (result.error) return void toast.error(result.error)
-      const saved = students.map((student) => ({ ...student, saved: true }))
-      setStudents(saved)
-      setSavedSnapshot(JSON.stringify(saved))
-      toast.success(result.success)
-    })
-  }
-
   const weekIndex = activeTab.startsWith("week-")
     ? Number(activeTab.slice(5)) - 1
     : -1
@@ -288,74 +223,87 @@ export function TahsinTahfidzWorkspace({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">
-            Tahsin Tahfidz Report
+            Monthly Tahsin/Tahfidz Report
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Input weekly Tahsin and Tahfidz progress, then export one A4 page
-            per student.
+            Input weekly Tahsin and Tahfidz progress by learning group, then
+            export one A4 page per student.
           </p>
         </div>
-        {canManage &&
-          initialClassId &&
-          initialTeacherId &&
-          students.length > 0 && (
-            <Button onClick={handleSave} disabled={pending || !isDirty}>
-              {pending ? "Saving..." : "Save changes"}
-            </Button>
-          )}
+        {canManage && students.length > 0 && (canSave || autosave.dirty) && (
+          <ReportAutosaveStatus {...autosave} />
+        )}
       </div>
 
       <Card>
         <CardHeader className="border-b">
           <CardTitle>Report Setup</CardTitle>
           <CardDescription>
-            Choose class, month, year, and Tahfidz teacher. Grade and semester
-            are calculated from the class cohort and report month.
+            Choose Tahsin/Tahfidz group and period. Mentor and students follow
+            group membership.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={applyFilters}>
-            <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <SetupSelect label="Class" value={classId} onChange={setClassId}>
-                {classes.map((option) => (
+            <FieldGroup className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <SetupSelect
+                label="Tahsin/Tahfidz Group"
+                value={groupId}
+                options={groups.map((group) => ({
+                  value: group.id,
+                  label: group.name,
+                }))}
+                onChange={(value) => {
+                  setGroupId(value)
+                  setTeacherId(
+                    groups.find((group) => group.id === value)?.mentorId ?? ""
+                  )
+                }}
+              >
+                {groups.map((option) => (
                   <SelectItem key={option.id} value={option.id}>
                     {option.name}
                   </SelectItem>
                 ))}
               </SetupSelect>
-              <SetupSelect label="Month" value={month} onChange={setMonth}>
+              <SetupSelect
+                label="Month"
+                value={month}
+                onChange={setMonth}
+                options={months.map((name, index) => ({
+                  value: String(index + 1),
+                  label: name,
+                }))}
+              >
                 {months.map((name, index) => (
                   <SelectItem key={name} value={String(index + 1)}>
                     {name}
                   </SelectItem>
                 ))}
               </SetupSelect>
-              <SetupSelect label="Year" value={year} onChange={setYear}>
+              <SetupSelect
+                label="Year"
+                value={year}
+                onChange={setYear}
+                options={[2025, 2026, 2027, 2028].map((option) => ({
+                  value: String(option),
+                  label: String(option),
+                }))}
+              >
                 {[2025, 2026, 2027, 2028].map((option) => (
                   <SelectItem key={option} value={String(option)}>
                     {option}
                   </SelectItem>
                 ))}
               </SetupSelect>
-              <SetupSelect
-                label="Tahfidz Teacher"
-                value={teacherId}
-                onChange={setTeacherId}
-              >
-                {teachers.map((option) => (
-                  <SelectItem key={option.id} value={option.id}>
-                    {option.name}
-                  </SelectItem>
-                ))}
-              </SetupSelect>
-              <div className="flex gap-2 sm:col-span-2 xl:col-span-4">
-                <Button type="submit" disabled={!classId || !teacherId}>
+              <div className="flex gap-2 sm:col-span-2 xl:col-span-3">
+                <Button type="submit" disabled={!groupId}>
                   Show input table
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={!classId || !teacherId}
+                  disabled={!groupId || !teacherId}
                   onClick={() => requestNavigation(setupUrl(true))}
                 >
                   <FileDownIcon />
@@ -367,17 +315,22 @@ export function TahsinTahfidzWorkspace({
         </CardContent>
       </Card>
 
-      {initialClassId && initialTeacherId && (
+      {initialGroupId && (
         <div className="flex flex-col gap-4">
           <div>
             <h2 className="font-heading text-lg font-medium">
-              {initialClassName}
+              {initialGroupName}
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Grade {initialGrade || "—"} · {period} · Semester{" "}
-              {initialSemester} · {students.length} students
+              {period} · Semester {initialSemester} · {students.length} students
             </p>
           </div>
+          {!initialTeacherId && (
+            <p className="border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-700 dark:text-amber-300">
+              Assign an active mentor to this group before saving or exporting
+              reports.
+            </p>
+          )}
           <div
             role="tablist"
             aria-label="Tahsin Tahfidz report sections"
@@ -445,29 +398,11 @@ export function TahsinTahfidzWorkspace({
           )}
           {students.length === 0 && (
             <p className="border p-6 text-center text-sm text-muted-foreground">
-              No students in this class.
+              No students in this Tahsin/Tahfidz group.
             </p>
           )}
         </div>
       )}
-
-      <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard unsaved changes?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tahsin Tahfidz changes have not been saved. Leaving this setup
-              will discard them.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancelButton>Stay on page</AlertDialogCancelButton>
-            <AlertDialogActionButton onClick={() => router.push(nextUrl)}>
-              Discard and leave
-            </AlertDialogActionButton>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   )
 }
@@ -476,11 +411,13 @@ function SetupSelect({
   label,
   value,
   onChange,
+  options,
   children,
 }: {
   label: string
   value: string
   onChange: (value: string) => void
+  options?: { value: string; label: string }[]
   children: React.ReactNode
 }) {
   const id = React.useId()
@@ -492,7 +429,12 @@ function SetupSelect({
         onValueChange={(next) => next && onChange(next)}
       >
         <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
+          <SelectValue placeholder={`Select ${label.toLowerCase()}`}>
+            {value
+              ? (options?.find((option) => option.value === value)?.label ??
+                value)
+              : `Select ${label.toLowerCase()}`}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>{children}</SelectContent>
       </Select>
@@ -619,7 +561,6 @@ function summaryColumns(canManage: boolean): Column<GridRow>[] {
       canManage,
       180
     ),
-    textColumn("reportDate", "Report Date (YYYY-MM-DD)", 200, canManage),
   ]
 }
 
@@ -632,7 +573,7 @@ function notesColumns(canManage: boolean): Column<GridRow>[] {
 }
 
 function textColumn(
-  key: "dateRange" | "reportDate" | "teacherNotes" | "recommendation",
+  key: "dateRange" | "teacherNotes" | "recommendation",
   title: string,
   minWidth: number,
   canManage: boolean
@@ -729,7 +670,6 @@ function blankGridRow(student: StudentReport): GridRow {
     targetAchievement: "",
     overallPerformance: "",
     totalLines: null,
-    reportDate: "",
     teacherNotes: "",
     recommendation: "",
   }
@@ -749,7 +689,6 @@ function toSummaryRows(students: StudentReport[]) {
     totalLines: totalTahfidzLines(student.weeks),
     targetAchievement: student.targetAchievement,
     overallPerformance: student.overallPerformance,
-    reportDate: student.reportDate,
   }))
 }
 

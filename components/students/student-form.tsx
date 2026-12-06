@@ -374,7 +374,12 @@ function SelectField({
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select name={id} defaultValue={value || null} onValueChange={onChange}>
         <SelectTrigger id={id} className="w-full">
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder}>
+            {value
+              ? (options.find(([optionValue]) => optionValue === value)?.[1] ??
+                value)
+              : placeholder}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {options.map(([optionValue, optionLabel]) => (

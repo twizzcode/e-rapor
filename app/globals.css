@@ -265,9 +265,9 @@
 }
 
 .report-identity {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1mm 8mm;
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
   margin-bottom: 2.5mm;
 }
 
@@ -357,10 +357,6 @@
   break-inside: avoid;
 }
 
-.semester-report-identity {
-  grid-template-columns: 1fr;
-}
-
 .semester-report-page .semester-academic-section th:first-child,
 .semester-report-page .semester-academic-section td:first-child {
   width: 23%;
@@ -433,6 +429,19 @@
     calc(-50% + var(--report-stamp-x, -7mm)),
     var(--report-stamp-y, 0)
   );
+}
+
+[data-report-page][data-include-signatures="false"]
+  .report-signature-image
+  img,
+[data-report-page][data-include-signatures="false"]
+  img[data-report-signature] {
+  visibility: hidden;
+}
+
+[data-report-page][data-include-stamp="false"] .report-stamp,
+[data-report-page][data-include-stamp="false"] img[data-report-stamp] {
+  visibility: hidden;
 }
 
 .tahsin-report-document {
@@ -530,28 +539,124 @@
 
 .tahsin-report-footer {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: max-content;
   align-items: start;
-  gap: var(--report-footer-gap, 25mm);
   margin-top: var(--report-footer-top, 4mm);
   padding-inline: var(--report-footer-inset, 0);
   break-inside: avoid;
 }
 
 .tahsin-report-footer .report-signature {
+  position: relative;
   text-align: left;
+}
+
+.tahsin-report-footer .report-stamp {
+  left: 100%;
 }
 
 .tahsin-report-footer .report-signature-image {
   justify-content: flex-start;
 }
 
-@page {
+.tahsin-semester-footer {
+  padding-bottom: max(
+    0mm,
+    calc(
+      var(--report-homeroom-signature-y, 0mm) +
+        var(--report-homeroom-signature-size, 30mm) / 4 - 8mm
+    ),
+    calc(2mm + var(--report-stamp-y, 0mm))
+  );
+}
+
+.tahsin-semester-print-page > h3,
+.tahsin-semester-print-page footer h3 {
+  margin: 2.5mm 0 1mm;
+  font-size: 9pt;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.tahsin-semester-print-page > h4 {
+  margin-top: 2mm;
+  font-weight: 700;
+  break-after: avoid;
+}
+
+.tahsin-semester-table {
+  margin-top: 1mm;
+  break-inside: auto;
+}
+
+.tahsin-semester-table tr {
+  break-inside: avoid;
+}
+
+.tahsin-semester-table :is(th, td) {
+  white-space: pre-wrap;
+}
+
+.tahsin-semester-table :is(th, td):first-child {
+  width: 7mm;
+  text-align: center;
+}
+
+.tahsin-semester-table :is(th, td):last-child {
+  width: 30%;
+}
+
+.tahsin-grading-scale :is(th, td):first-child {
+  width: 14%;
+}
+
+.tahsin-grading-scale :is(th, td):nth-child(2) {
+  width: 22%;
+}
+
+@media screen {
+  .report-preview-source {
+    position: absolute;
+    left: -10000px;
+    top: 0;
+  }
+}
+
+.report-paginated-preview:empty {
+  display: none;
+}
+
+.report-paginated-preview {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.report-preview-sheet {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  background: white;
+  box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
+}
+
+.report-preview-crop {
+  position: absolute;
+  inset-inline: 0;
+  overflow: hidden;
+}
+
+@page report-sheet {
   size: A4 portrait;
   margin: 0;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 20mm;
+}
+
 @media print {
+  .report-preview-source,
   [data-slot="sidebar"],
   [data-slot="sidebar-gap"],
   [data-slot="sidebar-inset"] > header,
@@ -580,37 +685,38 @@
     display: block;
   }
 
-  .tahsin-report-document {
+  .tahsin-report-document,
+  .report-paginated-preview:not(:empty) {
     display: block;
   }
 
-  .monthly-report-page {
-    width: 210mm;
-    min-height: 297mm;
+  .report-preview-sheet {
+    page: report-sheet;
+    break-inside: avoid;
     box-shadow: none;
-    break-after: page;
-    page-break-after: always;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .monthly-report-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+  .report-preview-sheet + .report-preview-sheet,
+  .report-paginated-preview ~ .report-paginated-preview {
+    break-before: page;
   }
 
-  .tahsin-report-page {
-    width: 210mm;
-    min-height: 297mm;
+  :is(.monthly-report-page, .tahsin-report-page):not(.report-preview-crop > *) {
+    width: 100%;
+    min-height: 0;
+    padding: 0;
     box-shadow: none;
-    break-after: page;
-    page-break-after: always;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  .tahsin-report-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+  :is(.monthly-report-page, .tahsin-report-page) ~ :is(.monthly-report-page, .tahsin-report-page) {
+    break-before: page;
+  }
+
+  [data-report-page] tr {
+    break-inside: avoid;
   }
 }

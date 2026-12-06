@@ -380,7 +380,13 @@ export function SchoolProfileForm({
                   }}
                 >
                   <SelectTrigger id="principalUserId" className="w-full">
-                    <SelectValue placeholder="Select a teacher" />
+                    <SelectValue placeholder="Select a teacher">
+                      {principalId
+                        ? (teachers.find(
+                            (teacher) => teacher.id === principalId
+                          )?.name ?? principalId)
+                        : "Select a teacher"}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {teachers.map((teacher) => (

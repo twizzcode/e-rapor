@@ -54,11 +54,11 @@ export async function saveSemesterReports(input: BulkSemesterReportInput) {
   }
 
   const reports = input.reports.map((report) => ({
-    studentId: cleanId(report.studentId),
-    subjectScores: cleanScores(report.subjectScores),
-    personalSocialLevels: cleanLevels(report.personalSocialLevels),
+    studentId: cleanId(report?.studentId),
+    subjectScores: cleanScores(report?.subjectScores),
+    personalSocialLevels: cleanLevels(report?.personalSocialLevels),
     generalComment:
-      typeof report.generalComment === "string"
+      typeof report?.generalComment === "string"
         ? report.generalComment.trim()
         : "",
   }))
@@ -89,7 +89,6 @@ export async function saveSemesterReports(input: BulkSemesterReportInput) {
   const aspectIds = new Set(aspects.map((row) => row.id))
   if (
     classMemberIds.size > 200 ||
-    studentIds.length !== classMemberIds.size ||
     studentIds.some((id) => !classMemberIds.has(id)) ||
     reports.some(
       (report) =>

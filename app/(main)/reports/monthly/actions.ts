@@ -57,11 +57,11 @@ export async function saveMonthlyReports(input: BulkMonthlyReportInput) {
   const semester = input.month <= 6 ? 2 : 1
 
   const reports = input.reports.map((report) => ({
-    studentId: cleanId(report.studentId),
-    subjectLevels: cleanLevels(report.subjectLevels),
-    personalSocialLevels: cleanLevels(report.personalSocialLevels),
+    studentId: cleanId(report?.studentId),
+    subjectLevels: cleanLevels(report?.subjectLevels),
+    personalSocialLevels: cleanLevels(report?.personalSocialLevels),
     generalComment:
-      typeof report.generalComment === "string"
+      typeof report?.generalComment === "string"
         ? report.generalComment.trim()
         : "",
   }))
@@ -93,7 +93,6 @@ export async function saveMonthlyReports(input: BulkMonthlyReportInput) {
   const subjectIds = new Set(subjects.map((row) => row.id))
   const aspectIds = new Set(aspects.map((row) => row.id))
   if (
-    studentIds.length !== validClassMemberIds.size ||
     studentIds.some((id) => !validClassMemberIds.has(id)) ||
     reports.some(
       (report) =>

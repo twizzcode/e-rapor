@@ -4,18 +4,14 @@ import type { Metadata } from "next"
 import { TahsinTahfidzWorkspace } from "@/components/reports/tahsin-tahfidz-workspace"
 import { db } from "@/db"
 import {
-  classGroup,
-  classMember,
+  quranGroup,
+  quranGroupMember,
   student,
   tahsinTahfidzReport,
   type TahsinTahfidzWeek,
 } from "@/db/schema"
 import { getSession } from "@/lib/session"
-import { getActiveTeacherOptions } from "@/lib/class-options"
-import {
-  getAcademicPeriodFromDate,
-  getSemesterInYear,
-} from "@/lib/academic-period"
+import { getSemesterInYear } from "@/lib/academic-period"
 
 export const metadata: Metadata = {
   title: "Tahsin Tahfidz Report",
@@ -26,82 +22,77 @@ export default async function TahsinTahfidzReportPage({
   searchParams,
 }: {
   searchParams: Promise<{
-    classId?: string
-    teacherId?: string
+    groupId?: string
     month?: string
     year?: string
   }>
 }) {
-  const [params, session, classes, teacherRows] = await Promise.all([
+  const [params, session, groups] = await Promise.all([
     searchParams,
     getSession(),
     db
       .select({
-        id: classGroup.id,
-        name: classGroup.name,
-        cohortYear: classGroup.cohortYear,
+        id: quranGroup.id,
+        name: quranGroup.name,
+        mentorId: quranGroup.mentorId,
       })
-      .from(classGroup)
-      .orderBy(asc(classGroup.cohortYear), asc(classGroup.name)),
-    getActiveTeacherOptions(),
+      .from(quranGroup)
+      .where(eq(quranGroup.active, true))
+      .orderBy(asc(quranGroup.name)),
   ])
   const month = validNumber(params.month, 1, 12, new Date().getMonth() + 1)
   const year = validNumber(params.year, 2020, 2100, new Date().getFullYear())
   const semester = getSemesterInYear(month)
-  const selectedClass = classes.find((row) => row.id === params.classId)
-  const grade = selectedClass
-    ? getAcademicPeriodFromDate(selectedClass.cohortYear, year, month).grade
-    : 0
-  const teachers = teacherRows.map((row) => ({ id: row.id, name: row.name }))
-  const selectedTeacher = teachers.find((row) => row.id === params.teacherId)
+  const selectedGroup = groups.find((row) => row.id === params.groupId)
+  const selectedTeacher = selectedGroup?.mentorId
+    ? { id: selectedGroup.mentorId }
+    : null
 
-  const rows =
-    selectedClass && selectedTeacher
-      ? await db
-          .select({
-            studentId: student.id,
-            name: student.name,
-            reportId: tahsinTahfidzReport.id,
-            levelCategory: tahsinTahfidzReport.levelCategory,
-            weeks: tahsinTahfidzReport.weeks,
-            targetAchievement: tahsinTahfidzReport.targetAchievement,
-            overallPerformance: tahsinTahfidzReport.overallPerformance,
-            teacherNotes: tahsinTahfidzReport.teacherNotes,
-            recommendation: tahsinTahfidzReport.recommendation,
-            reportDate: tahsinTahfidzReport.reportDate,
-          })
-          .from(classMember)
-          .innerJoin(student, eq(student.id, classMember.studentId))
-          .leftJoin(
-            tahsinTahfidzReport,
-            and(
-              eq(tahsinTahfidzReport.studentId, student.id),
-              eq(tahsinTahfidzReport.classId, selectedClass.id),
-              eq(tahsinTahfidzReport.teacherId, selectedTeacher.id),
-              eq(tahsinTahfidzReport.semester, semester),
-              eq(tahsinTahfidzReport.month, month),
-              eq(tahsinTahfidzReport.year, year)
-            )
+  const rows = selectedGroup
+    ? await db
+        .select({
+          studentId: student.id,
+          name: student.name,
+          reportId: tahsinTahfidzReport.id,
+          levelCategory: tahsinTahfidzReport.levelCategory,
+          weeks: tahsinTahfidzReport.weeks,
+          targetAchievement: tahsinTahfidzReport.targetAchievement,
+          overallPerformance: tahsinTahfidzReport.overallPerformance,
+          teacherNotes: tahsinTahfidzReport.teacherNotes,
+          recommendation: tahsinTahfidzReport.recommendation,
+        })
+        .from(quranGroupMember)
+        .innerJoin(student, eq(student.id, quranGroupMember.studentId))
+        .leftJoin(
+          tahsinTahfidzReport,
+          and(
+            eq(tahsinTahfidzReport.studentId, student.id),
+            eq(tahsinTahfidzReport.groupId, selectedGroup.id),
+            selectedTeacher
+              ? eq(tahsinTahfidzReport.teacherId, selectedTeacher.id)
+              : eq(tahsinTahfidzReport.id, "__no_mentor__"),
+            eq(tahsinTahfidzReport.semester, semester),
+            eq(tahsinTahfidzReport.month, month),
+            eq(tahsinTahfidzReport.year, year)
           )
-          .where(eq(classMember.classId, selectedClass.id))
-          .orderBy(asc(classMember.position), asc(student.name))
-      : []
+        )
+        .where(eq(quranGroupMember.groupId, selectedGroup.id))
+        .orderBy(asc(quranGroupMember.position), asc(student.name))
+    : []
   const canManage =
     session?.user.role === "teacher" || session?.user.role === "admin"
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
       <TahsinTahfidzWorkspace
-        key={`${selectedClass?.id}-${selectedTeacher?.id}-${semester}-${month}-${year}`}
-        classes={classes}
-        teachers={teachers}
-        initialClassId={selectedClass?.id ?? ""}
+        key={`${selectedGroup?.id}-${selectedTeacher?.id}-${semester}-${month}-${year}`}
+        groups={groups}
+        initialGroupId={selectedGroup?.id ?? ""}
         initialTeacherId={selectedTeacher?.id ?? ""}
         initialSemester={String(semester)}
         initialMonth={String(month)}
         initialYear={String(year)}
-        initialGrade={grade}
-        initialClassName={selectedClass?.name ?? ""}
+        initialGroupName={selectedGroup?.name ?? ""}
         initialStudents={rows.map((row) => ({
           studentId: row.studentId,
           name: row.name,
@@ -112,7 +103,6 @@ export default async function TahsinTahfidzReportPage({
           overallPerformance: row.overallPerformance ?? "",
           teacherNotes: row.teacherNotes ?? "",
           recommendation: row.recommendation ?? "",
-          reportDate: row.reportDate ?? "",
         }))}
         canManage={canManage}
       />

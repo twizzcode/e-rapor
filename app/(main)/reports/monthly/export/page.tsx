@@ -46,7 +46,6 @@ export default async function MonthlyReportExportPage({
   const [classRow] = await db
     .select({
       id: classGroup.id,
-      name: classGroup.name,
       cohortYear: classGroup.cohortYear,
       homeroomTeacherId: classGroup.homeroomTeacherId,
     })
@@ -62,6 +61,7 @@ export default async function MonthlyReportExportPage({
       .select({
         id: monthlyReport.id,
         studentName: student.name,
+        nis: student.nis,
         subjectLevels: monthlyReport.subjectLevels,
         personalSocialLevels: monthlyReport.personalSocialLevels,
         generalComment: monthlyReport.generalComment,
@@ -172,8 +172,7 @@ export default async function MonthlyReportExportPage({
             Monthly Report Export
           </h1>
           <p className="text-xs text-muted-foreground">
-            {classRow.name} · Grade {grade} · {period} · {reports.length}{" "}
-            students
+            Grade {grade} · {period} · {reports.length} students
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -195,7 +194,6 @@ export default async function MonthlyReportExportPage({
             foundationLogoUrl,
             stampUrl,
           }}
-          classGroup={classRow}
           grade={grade}
           period={period}
           subjects={subjectRubrics}
@@ -203,6 +201,7 @@ export default async function MonthlyReportExportPage({
           students={reports.map((report) => ({
             id: report.id,
             name: report.studentName,
+            nis: report.nis,
             subjectLevels: report.subjectLevels,
             personalSocialLevels: report.personalSocialLevels,
             generalComment: report.generalComment,

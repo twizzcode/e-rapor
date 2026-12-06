@@ -1,5 +1,7 @@
 import Image from "next/image"
 
+import { ReportIdentity } from "@/components/reports/report-identity"
+
 type Level = "Exceeding" | "Meeting" | "Developing" | "Emerging"
 
 type RubricItem = {
@@ -40,6 +42,7 @@ export function SemesterReportDocument({
   students: {
     id: string
     name: string
+    nis: string
     subjectScores: Record<string, number | null>
     personalSocialLevels: Record<string, string>
     generalComment: string
@@ -58,38 +61,15 @@ export function SemesterReportDocument({
           data-report-page
           data-student-name={student.name}
         >
-          <header className="report-header">
-            <ReportImage
-              src={school.foundationLogoUrl}
-              alt="Foundation logo"
-              className="report-foundation-logo"
-            />
-            <div>
-              <h1>{school.name}</h1>
-              <p>{school.address}</p>
-            </div>
-            <ReportImage
-              src={school.logoUrl}
-              alt="School logo"
-              className="report-school-logo"
-            />
-          </header>
+          <SemesterReportHeader school={school} />
 
           <h2>Student Report - Academic Year {academicYear}</h2>
-          <dl className="report-identity semester-report-identity">
-            <div>
-              <dt>Name</dt>
-              <dd>: {student.name}</dd>
-            </div>
-            <div>
-              <dt>Grade</dt>
-              <dd>: {grade}</dd>
-            </div>
-            <div>
-              <dt>Period</dt>
-              <dd>: {period}</dd>
-            </div>
-          </dl>
+          <ReportIdentity
+            name={student.name}
+            nis={student.nis}
+            grade={grade}
+            period={period}
+          />
 
           <section className="report-section semester-academic-section">
             <h3>Academic Performance</h3>
@@ -216,6 +196,36 @@ function LevelDescription({
       <span>:</span>
       <span>{children}</span>
     </span>
+  )
+}
+
+export function SemesterReportHeader({
+  school,
+}: {
+  school: {
+    name: string
+    address: string
+    logoUrl: string | null
+    foundationLogoUrl: string | null
+  }
+}) {
+  return (
+    <header className="report-header">
+      <ReportImage
+        src={school.foundationLogoUrl}
+        alt="Foundation logo"
+        className="report-foundation-logo"
+      />
+      <div>
+        <h1>{school.name}</h1>
+        <p>{school.address}</p>
+      </div>
+      <ReportImage
+        src={school.logoUrl}
+        alt="School logo"
+        className="report-school-logo"
+      />
+    </header>
   )
 }
 

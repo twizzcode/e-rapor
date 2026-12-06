@@ -94,17 +94,20 @@ function getBreadcrumbs(
     ]
   }
   if (pathname === "/reports/tahsin-tahfidz") {
-    return [home, { label: "Tahsin Tahfidz Report" }]
+    return [home, { label: "Monthly Tahsin/Tahfidz Report" }]
   }
   if (pathname === "/reports/tahsin-tahfidz/export") {
     return [
       home,
       {
-        label: "Tahsin Tahfidz Report",
+        label: "Monthly Tahsin/Tahfidz Report",
         href: "/reports/tahsin-tahfidz",
       },
       { label: "Preview" },
     ]
+  }
+  if (pathname === "/reports/tahsin-tahfidz-semester") {
+    return [home, { label: "Semester Tahsin/Tahfidz Report" }]
   }
 
   const segments = pathname.split("/").filter(Boolean)
@@ -140,8 +143,10 @@ const routeLabels: Record<string, string> = {
   teachers: "Teachers",
   students: "Students",
   classes: "Classes",
+  "quran-groups": "Tahsin/Tahfidz Groups",
   subjects: "Subjects",
   "personal-social": "Personal & Social",
+  "tahsin-comment-bank": "Tahsin/Tahfidz Comment Bank",
   profile: "My Profile",
   assessment: "Assessment",
   reports: "Reports",

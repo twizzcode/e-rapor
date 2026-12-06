@@ -8,12 +8,16 @@ import {
   keyColumn,
 } from "react-datasheet-grid"
 import { toast } from "sonner"
+import {
+  changedReportRows,
+  ReportAutosaveStatus,
+  useReportAutosave,
+} from "./report-autosave"
 
 import {
   saveSemesterReports,
   type BulkSemesterReportRow,
 } from "@/app/(main)/reports/semester/actions"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -62,16 +66,29 @@ export function SemesterReportGrid({
   canManage: boolean
 }) {
   const [students, setStudents] = React.useState(initialStudents)
-  const [savedSnapshot, setSavedSnapshot] = React.useState(() =>
-    JSON.stringify(initialStudents)
+  const autosave = useReportAutosave(students, canManage, (draft, saved) =>
+    saveSemesterReports({
+      classId: classGroup.id,
+      semester,
+      year,
+      reports: changedReportRows(draft, saved).map(
+        ({
+          studentId,
+          subjectScores,
+          personalSocialLevels,
+          generalComment,
+        }) => ({
+          studentId,
+          subjectScores,
+          personalSocialLevels,
+          generalComment,
+        })
+      ),
+    })
   )
-  const [pending, startTransition] = React.useTransition()
   const [activeTab, setActiveTab] = React.useState<
     "academic" | "personal" | "comments"
   >("academic")
-  const isDirty =
-    students.some((student) => !student.saved) ||
-    JSON.stringify(students) !== savedSnapshot
   const academicYear = `${year}/${year + 1}`
   const scoreRows = students.map((student) => ({
     studentId: student.studentId,
@@ -179,39 +196,10 @@ export function SemesterReportGrid({
       current.map((student) => ({
         ...student,
         generalComment:
-          rowsById.get(student.studentId)?.[reportGridKey("comment")] ?? "",
+          rowsById.get(student.studentId)?.[reportGridKey("comment")] ??
+          student.generalComment,
       }))
     )
-  }
-
-  function handleSave() {
-    startTransition(async () => {
-      const reports = students.map(
-        ({
-          studentId,
-          subjectScores,
-          personalSocialLevels,
-          generalComment,
-        }) => ({
-          studentId,
-          subjectScores,
-          personalSocialLevels,
-          generalComment,
-        })
-      )
-      const result = await saveSemesterReports({
-        classId: classGroup.id,
-        semester,
-        year,
-        reports,
-      })
-      if (result.error) return void toast.error(result.error)
-
-      const saved = students.map((student) => ({ ...student, saved: true }))
-      setStudents(saved)
-      setSavedSnapshot(JSON.stringify(saved))
-      toast.success(result.success)
-    })
   }
 
   return (
@@ -322,9 +310,7 @@ export function SemesterReportGrid({
 
       {canManage && students.length > 0 && (
         <div className="flex justify-end">
-          <Button onClick={handleSave} disabled={pending || !isDirty}>
-            {pending ? "Saving..." : "Save changes"}
-          </Button>
+          <ReportAutosaveStatus {...autosave} />
         </div>
       )}
     </div>

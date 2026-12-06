@@ -98,7 +98,13 @@ export function ClassForm({
                 onValueChange={setHomeroomTeacherId}
               >
                 <SelectTrigger id="homeroomTeacherId" className="w-full">
-                  <SelectValue placeholder="Select homeroom teacher" />
+                  <SelectValue placeholder="Select homeroom teacher">
+                    {homeroomTeacherId
+                      ? (teachers.find(
+                          (teacher) => teacher.id === homeroomTeacherId
+                        )?.name ?? homeroomTeacherId)
+                      : "Select homeroom teacher"}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {teachers.map((teacher) => (

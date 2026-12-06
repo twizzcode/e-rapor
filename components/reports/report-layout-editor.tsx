@@ -188,7 +188,7 @@ const defaults = Object.fromEntries(
 export function ReportLayoutEditor({
   mode = "standard",
 }: {
-  mode?: "standard" | "tahsin"
+  mode?: "standard" | "tahsin" | "tahsin-semester"
 }) {
   const editorRef = React.useRef<HTMLButtonElement>(null)
   const [values, setValues] = React.useState(defaults)
@@ -247,18 +247,24 @@ export function ReportLayoutEditor({
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {(mode === "tahsin"
-            ? ["Footer", "Homeroom Signature"]
-            : [
-                "Foundation Logo",
-                "School Logo",
-                "Footer",
-                "Homeroom Signature",
-                "Principal Signature",
-                "Stamp",
-              ]
+            ? ["Footer", "Homeroom Signature", "Stamp"]
+            : mode === "tahsin-semester"
+              ? ["Footer", "Homeroom Signature", "Stamp"]
+              : [
+                  "Foundation Logo",
+                  "School Logo",
+                  "Footer",
+                  "Homeroom Signature",
+                  "Principal Signature",
+                  "Stamp",
+                ]
           ).map((group) => (
             <fieldset key={group} className="space-y-3 border p-4">
-              <legend className="px-1 text-xs font-medium">{group}</legend>
+              <legend className="px-1 text-xs font-medium">
+                {mode === "tahsin-semester" && group === "Homeroom Signature"
+                  ? "Qur’an Teacher Signature"
+                  : group}
+              </legend>
               {settings
                 .filter((setting) => setting.group === group)
                 .map((setting) => (

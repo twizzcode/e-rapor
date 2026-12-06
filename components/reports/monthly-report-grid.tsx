@@ -1,13 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "sonner"
+import {
+  changedReportRows,
+  ReportAutosaveStatus,
+  useReportAutosave,
+} from "./report-autosave"
 
 import {
   saveMonthlyReports,
   type BulkMonthlyReportRow,
 } from "@/app/(main)/reports/monthly/actions"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -48,16 +51,29 @@ export function MonthlyReportGrid({
   canManage: boolean
 }) {
   const [students, setStudents] = React.useState(initialStudents)
-  const [savedSnapshot, setSavedSnapshot] = React.useState(() =>
-    JSON.stringify(initialStudents)
+  const autosave = useReportAutosave(students, canManage, (draft, saved) =>
+    saveMonthlyReports({
+      classId: classGroup.id,
+      month,
+      year,
+      reports: changedReportRows(draft, saved).map(
+        ({
+          studentId,
+          subjectLevels,
+          personalSocialLevels,
+          generalComment,
+        }) => ({
+          studentId,
+          subjectLevels,
+          personalSocialLevels,
+          generalComment,
+        })
+      ),
+    })
   )
-  const [pending, startTransition] = React.useTransition()
   const [activeTab, setActiveTab] = React.useState<
     "academic" | "personal" | "comments"
   >("academic")
-  const isDirty =
-    students.some((student) => !student.saved) ||
-    JSON.stringify(students) !== savedSnapshot
   const period = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric",
@@ -112,54 +128,10 @@ export function MonthlyReportGrid({
       current.map((student) => ({
         ...student,
         generalComment:
-          rowsById.get(student.studentId)?.[reportGridKey("comment")] ?? "",
-      }))
-    )
-  }
-
-  function handleSave() {
-    startTransition(async () => {
-      const reports = students.map(
-        ({
-          studentId,
-          subjectLevels,
-          personalSocialLevels,
-          generalComment,
-        }) => ({
-          studentId,
-          subjectLevels,
-          personalSocialLevels,
-          generalComment,
-        })
-      )
-      const result = await saveMonthlyReports({
-        classId: classGroup.id,
-        month,
-        year,
-        reports,
-      })
-      if (result.error) return void toast.error(result.error)
-
-      const savedById = new Map(
-        (result.reports ?? reports).map((report) => [report.studentId, report])
-      )
-      const saved = students.map((student) => ({
-        ...student,
-        saved: true,
-        subjectLevels:
-          savedById.get(student.studentId)?.subjectLevels ??
-          student.subjectLevels,
-        personalSocialLevels:
-          savedById.get(student.studentId)?.personalSocialLevels ??
-          student.personalSocialLevels,
-        generalComment:
-          savedById.get(student.studentId)?.generalComment ??
+          rowsById.get(student.studentId)?.[reportGridKey("comment")] ??
           student.generalComment,
       }))
-      setStudents(saved)
-      setSavedSnapshot(JSON.stringify(saved))
-      toast.success(result.success)
-    })
+    )
   }
 
   return (
@@ -260,9 +232,7 @@ export function MonthlyReportGrid({
 
       {canManage && students.length > 0 && (
         <div className="flex justify-end">
-          <Button onClick={handleSave} disabled={pending || !isDirty}>
-            {pending ? "Saving..." : "Save changes"}
-          </Button>
+          <ReportAutosaveStatus {...autosave} />
         </div>
       )}
     </div>
