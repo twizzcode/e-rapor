@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { renderToStaticMarkup } from "react-dom/server"
 
+import { ReportIdentity } from "../components/reports/report-identity"
 import { MonthlyReportDocument } from "../components/reports/monthly-report-document"
 import { SemesterReportDocument } from "../components/reports/semester-report-document"
 import { TahsinSemesterDocument } from "../components/reports/tahsin-semester-document"
@@ -8,6 +9,12 @@ import { TahsinTahfidzReportDocument } from "../components/reports/tahsin-tahfid
 import { blankSemesterPayload } from "../lib/tahsin-semester"
 import { formatReportIssueDate } from "../lib/report-date"
 
+assert.match(
+  renderToStaticMarkup(
+    <ReportIdentity name="Student" nis={null} period="December 2026" />
+  ),
+  /<dt>Student ID<\/dt><dd>: <\/dd>/
+)
 assert.equal(formatReportIssueDate("2026-02-30"), "")
 assert.equal(formatReportIssueDate("2024-02-29"), "29 Feb 2024")
 

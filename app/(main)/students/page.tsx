@@ -39,7 +39,7 @@ export default async function StudentsPage() {
           id: row.id,
           name: row.name,
           nis: row.nis,
-          nisn: row.nisn ?? "",
+          nisn: row.nisn,
           gender: row.gender ?? "",
           birthPlace: row.birthPlace ?? "",
           birthDate: row.birthDate ?? "",

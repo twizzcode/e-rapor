@@ -13,7 +13,12 @@ import {
 import { EyeIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
-import { saveClasses, type ClassGridRow } from "@/app/(main)/classes/actions"
+import {
+  deleteClass,
+  saveClasses,
+  type ClassGridRow,
+} from "@/app/(main)/classes/actions"
+import { DeleteRecordDialog } from "@/components/delete-record-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
@@ -41,11 +46,11 @@ export function ClassDataGrid({
 }) {
   const [rows, setRows] = React.useState(initialClasses)
   const [savedRows, setSavedRows] = React.useState(initialClasses)
-  const [deletedIds, setDeletedIds] = React.useState<string[]>([])
+  const [deleteTarget, setDeleteTarget] = React.useState<ClassGridRow | null>(
+    null
+  )
   const [pending, startTransition] = React.useTransition()
-  const savedIds = React.useRef(new Set(initialClasses.map((row) => row.id)))
-  const isDirty =
-    deletedIds.length > 0 || JSON.stringify(rows) !== JSON.stringify(savedRows)
+  const isDirty = JSON.stringify(rows) !== JSON.stringify(savedRows)
   const teacherOptions = teachers.map((teacher) => ({
     value: teacher.id,
     label: teacher.name,
@@ -89,7 +94,7 @@ export function ClassDataGrid({
     },
     {
       component: ActionsCell,
-      columnData: { canManage },
+      columnData: { canManage, requestDelete: setDeleteTarget },
       title: "Actions",
       minWidth: 100,
       maxWidth: 100,
@@ -120,23 +125,26 @@ export function ClassDataGrid({
     ])
   }
 
-  function handleChange(nextRows: ClassGridRow[]) {
-    const nextIds = new Set(nextRows.map((row) => row.id))
-    const removed = rows.filter((row) => !nextIds.has(row.id))
-    setDeletedIds((current) => [
-      ...new Set([
-        ...current,
-        ...removed
-          .filter((row) => savedIds.current.has(row.id))
-          .map((row) => row.id),
-      ]),
-    ])
-    setRows(nextRows)
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      try {
+        if (savedRows.some((row) => row.id === id)) {
+          const result = await deleteClass(id)
+          if (result.error) return void toast.error(result.error)
+        }
+        setRows((current) => current.filter((row) => row.id !== id))
+        setSavedRows((current) => current.filter((row) => row.id !== id))
+        setDeleteTarget(null)
+        toast.success("Class deleted.")
+      } catch {
+        toast.error("Could not delete class.")
+      }
+    })
   }
 
   function handleSave() {
     startTransition(async () => {
-      const result = await saveClasses(rows, deletedIds)
+      const result = await saveClasses(rows)
       if (result.error) return void toast.error(result.error)
       const saved = rows.map((row) => ({
         ...row,
@@ -146,14 +154,22 @@ export function ClassDataGrid({
       }))
       setRows(saved)
       setSavedRows(saved)
-      setDeletedIds([])
-      savedIds.current = new Set(saved.map((row) => row.id))
       toast.success(result.success)
     })
   }
 
   return (
     <Card>
+      <DeleteRecordDialog
+        record={deleteTarget}
+        kind="class"
+        pending={pending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      >
+        Linked academic reports and class memberships will be removed. Student
+        records will not be deleted.
+      </DeleteRecordDialog>
       <CardHeader className="border-b">
         <CardTitle>Class Data</CardTitle>
         {canManage && (
@@ -169,7 +185,7 @@ export function ClassDataGrid({
         <DataSheetGrid
           className="teacher-grid"
           value={rows}
-          onChange={handleChange}
+          onChange={setRows}
           columns={columns}
           rowKey="id"
           rowHeight={44}
@@ -246,9 +262,11 @@ function selectColumn(columnData: SelectData): Column<string, SelectData> {
 
 function ActionsCell({
   rowData,
-  deleteRow,
   columnData,
-}: CellProps<ClassGridRow, { canManage: boolean }>) {
+}: CellProps<
+  ClassGridRow,
+  { canManage: boolean; requestDelete: (row: ClassGridRow) => void }
+>) {
   return (
     <div className="flex w-full justify-center gap-1">
       <Link
@@ -263,15 +281,7 @@ function ActionsCell({
           variant="ghost"
           size="icon-sm"
           aria-label={`Delete ${rowData.name}`}
-          onClick={() => {
-            if (
-              window.confirm(
-                `Delete ${rowData.name}? Members will be removed from this class.`
-              )
-            ) {
-              deleteRow()
-            }
-          }}
+          onClick={() => columnData.requestDelete(rowData)}
         >
           <Trash2Icon className="text-destructive" />
         </Button>

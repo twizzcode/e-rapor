@@ -40,7 +40,7 @@ export function MonthlyReportDocument({
   students: {
     id: string
     name: string
-    nis: string
+    nis: string | null
     subjectLevels: Record<string, string>
     personalSocialLevels: Record<string, string>
     generalComment: string

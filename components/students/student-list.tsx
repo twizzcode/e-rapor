@@ -14,6 +14,7 @@ import { PlusIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import {
+  deleteStudent,
   saveStudents,
   type StudentGridRow,
 } from "@/app/(main)/students/actions"
@@ -27,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { DeleteRecordDialog } from "@/components/delete-record-dialog"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   Card,
@@ -219,10 +221,11 @@ const birthDetailsColumn: Column<StudentGridRow> = {
 
 function ActionsCell({
   rowData,
-  deleteRow,
   columnData,
-}: CellProps<StudentGridRow, { canManage: boolean }>) {
-  const [open, setOpen] = React.useState(false)
+}: CellProps<
+  StudentGridRow,
+  { canManage: boolean; requestDelete: (row: StudentGridRow) => void }
+>) {
   if (!columnData.canManage) return null
 
   return (
@@ -232,28 +235,10 @@ function ActionsCell({
         size="icon-sm"
         aria-label={`Delete ${rowData.name}`}
         title="Delete"
-        onClick={() => setOpen(true)}
+        onClick={() => columnData.requestDelete(rowData)}
       >
         <Trash2Icon className="text-destructive" />
       </Button>
-
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete student?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {rowData.name} will be deleted after you save. This also removes
-              linked report data and cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancelButton>Cancel</AlertDialogCancelButton>
-            <AlertDialogActionButton onClick={deleteRow}>
-              Delete student
-            </AlertDialogActionButton>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   )
 }
@@ -269,22 +254,22 @@ export function StudentList({
   const [rows, setRows] = React.useState(initialStudents)
   const [savedRows, setSavedRows] = React.useState(initialStudents)
   const [pending, startTransition] = React.useTransition()
+  const [deleteTarget, setDeleteTarget] = React.useState<StudentGridRow | null>(
+    null
+  )
   const [leaveOpen, setLeaveOpen] = React.useState(false)
   const [nextUrl, setNextUrl] = React.useState("")
   const [search, setSearch] = React.useState("")
   const [gender, setGender] = React.useState("")
   const [className, setClassName] = React.useState("")
   const dirty = serializeRows(rows) !== serializeRows(savedRows)
-  const deletedIds = savedRows
-    .filter((saved) => !rows.some((row) => row.id === saved.id))
-    .map((row) => row.id)
   const classNames = uniqueValues(rows.map((row) => row.className))
   const normalizedSearch = search.trim().toLocaleLowerCase()
   const filteredRows = rows.filter(
     (row) =>
       (!normalizedSearch ||
         [row.name, row.nis, row.nisn].some((value) =>
-          value.toLocaleLowerCase().includes(normalizedSearch)
+          (value ?? "").toLocaleLowerCase().includes(normalizedSearch)
         )) &&
       (!gender || row.gender === gender) &&
       (!className || row.className === className)
@@ -296,7 +281,7 @@ export function StudentList({
     {
       ...keyColumn<StudentGridRow, "nis">(
         "nis",
-        createTextColumn<string>({ continuousUpdates: true })
+        createTextColumn<string | null>({ continuousUpdates: true })
       ),
       title: "NIS",
       minWidth: 130,
@@ -305,7 +290,7 @@ export function StudentList({
     {
       ...keyColumn<StudentGridRow, "nisn">(
         "nisn",
-        createTextColumn<string>({ continuousUpdates: true })
+        createTextColumn<string | null>({ continuousUpdates: true })
       ),
       title: "NISN",
       minWidth: 150,
@@ -333,7 +318,7 @@ export function StudentList({
     },
     {
       component: ActionsCell,
-      columnData: { canManage },
+      columnData: { canManage, requestDelete: setDeleteTarget },
       title: "Actions",
       minWidth: 64,
       maxWidth: 64,
@@ -395,10 +380,30 @@ export function StudentList({
 
   function handleSave() {
     startTransition(async () => {
-      const result = await saveStudents(rows, deletedIds)
+      const savedById = new Map(
+        savedRows.map((row) => [row.id, JSON.stringify(row)])
+      )
+      const result = await saveStudents(
+        rows.filter((row) => JSON.stringify(row) !== savedById.get(row.id))
+      )
       if (result.error) return void toast.error(result.error)
       setSavedRows(rows)
       toast.success(result.success)
+    })
+  }
+
+  function handleDelete(id: string) {
+    startTransition(async () => {
+      try {
+        const result = await deleteStudent(id)
+        if (result.error) return void toast.error(result.error)
+        setRows((current) => current.filter((row) => row.id !== id))
+        setSavedRows((current) => current.filter((row) => row.id !== id))
+        setDeleteTarget(null)
+        toast.success(result.success)
+      } catch {
+        toast.error("Could not delete student.")
+      }
     })
   }
 
@@ -437,6 +442,17 @@ export function StudentList({
           </Button>
         )}
       </div>
+
+      <DeleteRecordDialog
+        record={deleteTarget}
+        kind="student"
+        pending={pending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      >
+        Linked reports and memberships will also be removed. This cannot be
+        undone.
+      </DeleteRecordDialog>
 
       <Card>
         <CardHeader className="border-b">

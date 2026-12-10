@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils"
 type Student = {
   id: string
   name: string
-  nis: string
+  nis: string | null
   nisn?: string | null
   className: string | null
 }
@@ -232,7 +232,7 @@ export function QuranGroupMembers({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">{student.name}</span>
                           <span className="block truncate text-muted-foreground">
-                            NIS {student.nis}
+                            NIS {student.nis ?? "—"}
                             {student.nisn ? ` · NISN ${student.nisn}` : ""}
                             {student.className ? ` · ${student.className}` : ""}
                           </span>
@@ -289,7 +289,7 @@ export function QuranGroupMembers({
 function relevance(student: Student, search: string) {
   const values = [
     student.name,
-    student.nis,
+    student.nis ?? "",
     student.nisn ?? "",
     student.className ?? "",
   ].map((value) => value.toLocaleLowerCase("id"))

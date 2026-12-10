@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils"
 type StudentOption = {
   id: string
   name: string
-  nis: string
+  nis: string | null
   nisn: string | null
 }
 
@@ -274,7 +274,7 @@ export function ClassMembers({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">{student.name}</span>
                           <span className="block truncate text-muted-foreground">
-                            NIS {student.nis}
+                            NIS {student.nis ?? "—"}
                             {student.nisn ? ` · NISN ${student.nisn}` : ""}
                           </span>
                         </span>
@@ -331,8 +331,8 @@ function studentSearchRelevance(
   student: StudentOption,
   search: string
 ): number | null {
-  const values = [student.name, student.nis, student.nisn ?? ""].map((value) =>
-    value.toLocaleLowerCase("id")
+  const values = [student.name, student.nis ?? "", student.nisn ?? ""].map(
+    (value) => value.toLocaleLowerCase("id")
   )
   if (values.some((value) => value === search)) return 0
   if (values.some((value) => value.startsWith(search))) return 1

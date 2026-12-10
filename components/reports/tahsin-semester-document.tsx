@@ -26,7 +26,7 @@ export function TahsinSemesterDocument({
   students: {
     id: string
     name: string
-    nis: string
+    nis: string | null
     payload: TahsinSemesterPayload | null
   }[]
   period: string

@@ -42,7 +42,7 @@ export function SemesterReportDocument({
   students: {
     id: string
     name: string
-    nis: string
+    nis: string | null
     subjectScores: Record<string, number | null>
     personalSocialLevels: Record<string, string>
     generalComment: string

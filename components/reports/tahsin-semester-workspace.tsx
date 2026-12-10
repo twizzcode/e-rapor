@@ -77,7 +77,7 @@ import {
 type StudentReport = {
   id: string
   name: string
-  nis: string
+  nis: string | null
   className: string
   payload: TahsinSemesterPayload
   saved: boolean

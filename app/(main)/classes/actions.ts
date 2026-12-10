@@ -95,7 +95,8 @@ export async function deleteClass(id: string) {
   if (!(await isAdmin())) {
     return { error: "Only an Admin Teacher can delete classes." }
   }
-  if (!id || id.length > 100) return { error: "Invalid class ID." }
+  id = cleanId(id)
+  if (!id) return { error: "Invalid class ID." }
 
   try {
     await db.delete(classGroup).where(eq(classGroup.id, id))
@@ -104,24 +105,15 @@ export async function deleteClass(id: string) {
     return { error: "Could not delete class." }
   }
 
-  revalidatePath("/classes")
-  revalidatePath("/students")
+  revalidateClassPaths(id)
   return { success: "Class deleted." }
 }
 
-export async function saveClasses(
-  inputRows: ClassGridRow[],
-  deletedIds: string[]
-) {
+export async function saveClasses(inputRows: ClassGridRow[]) {
   if (!(await isAdmin())) {
     return { error: "Only an Admin Teacher can manage classes." }
   }
-  if (
-    !Array.isArray(inputRows) ||
-    !Array.isArray(deletedIds) ||
-    inputRows.length > 100 ||
-    deletedIds.length > 100
-  ) {
+  if (!Array.isArray(inputRows) || inputRows.length > 100) {
     return { error: "Too many classes in one request." }
   }
 
@@ -132,7 +124,6 @@ export async function saveClasses(
     homeroomTeacherId: cleanId(row.homeroomTeacherId) || null,
     studentCount: Number(row.studentCount) || 0,
   }))
-  const normalizedDeletedIds = deletedIds.map(cleanId)
   if (
     rows.some(
       (row) =>
@@ -141,7 +132,6 @@ export async function saveClasses(
         row.name.length > 100 ||
         !isValidCohortYear(row.cohortYear)
     ) ||
-    normalizedDeletedIds.some((id) => !id) ||
     new Set(rows.map((row) => row.id)).size !== rows.length ||
     new Set(rows.map((row) => row.name.toLocaleLowerCase())).size !==
       rows.length
@@ -173,9 +163,6 @@ export async function saveClasses(
 
   try {
     const queries: BatchItem<"pg">[] = []
-    for (const id of normalizedDeletedIds) {
-      queries.push(db.delete(classGroup).where(eq(classGroup.id, id)))
-    }
     for (const row of rows) {
       queries.push(
         db

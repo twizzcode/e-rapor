@@ -32,8 +32,8 @@ const familyStatuses = ["biological-child", "adopted-child"]
 export type StudentGridRow = {
   id: string
   name: string
-  nis: string
-  nisn: string
+  nis: string | null
+  nisn: string | null
   gender: string
   birthPlace: string
   birthDate: string
@@ -68,7 +68,7 @@ export async function saveStudent(
   const id = optionalText(formData, "id") ?? randomUUID()
   const name = text(formData, "name")
   const nisn = optionalText(formData, "nisn")
-  const nis = text(formData, "nis")
+  const nis = optionalText(formData, "nis")
   const admissionDate = optionalText(formData, "admissionDate")
   const birthPlace = optionalText(formData, "birthPlace")
   const birthDate = optionalText(formData, "birthDate")
@@ -84,9 +84,7 @@ export async function saveStudent(
   const province = optionalText(formData, "province")
   const postalCode = optionalText(formData, "postalCode")
 
-  if (!name || !nis) {
-    return { error: "Full Name and NIS are required." }
-  }
+  if (!name) return { error: "Full Name is required." }
   if (
     name.length > 200 ||
     (birthPlace?.length ?? 0) > 100 ||
@@ -98,11 +96,11 @@ export async function saveStudent(
   ) {
     return { error: "One or more fields exceed the character limit." }
   }
-  if ((nisn && !/^\d{4,20}$/.test(nisn)) || !isNis(nis)) {
-    return {
-      error:
-        "NIS may contain digits and dot separators; NISN must be 4–20 digits if set.",
-    }
+  if ((nisn?.length ?? 0) > 30) {
+    return { error: "NISN must be at most 30 characters." }
+  }
+  if (nis && !isNis(nis)) {
+    return { error: "NIS may contain digits and dot separators." }
   }
   if (
     (admissionDate && !isDate(admissionDate)) ||
@@ -174,50 +172,62 @@ export async function saveStudent(
   return { success: "Student data saved.", studentId: id }
 }
 
-export async function saveStudents(
-  inputRows: StudentGridRow[],
-  deletedIds: string[]
-) {
+export async function deleteStudent(id: string) {
+  const session = await getSession()
+  if (session?.user.role !== "admin") {
+    return { error: "Only an Admin Teacher can delete students." }
+  }
+  if (typeof id !== "string" || !id.trim() || id.length > 100) {
+    return { error: "Invalid student ID." }
+  }
+
+  try {
+    await db.delete(student).where(eq(student.id, id.trim()))
+  } catch (error) {
+    console.error("Failed to delete student", error)
+    return { error: "Could not delete student." }
+  }
+
+  revalidatePath("/students")
+  revalidatePath(`/students/${id}`)
+  revalidatePath("/classes")
+  revalidatePath("/quran-groups")
+  return { success: "Student deleted." }
+}
+
+export async function saveStudents(inputRows: StudentGridRow[]) {
   const session = await getSession()
   if (!session || session.user.role !== "admin") {
     return { error: "Only an Admin Teacher can manage student data." }
   }
-  if (
-    !Array.isArray(inputRows) ||
-    !Array.isArray(deletedIds) ||
-    inputRows.length > 1000 ||
-    deletedIds.length > 1000
-  ) {
+  if (!Array.isArray(inputRows) || inputRows.length > 1000) {
     return { error: "Too many students in one request." }
   }
 
   const rows = inputRows.map((row) => ({
     id: typeof row.id === "string" ? row.id.trim() : "",
-    nis: typeof row.nis === "string" ? row.nis.trim() : "",
+    nis: typeof row.nis === "string" ? row.nis.trim() || null : null,
     nisn: typeof row.nisn === "string" ? row.nisn.trim() || null : null,
     gender: typeof row.gender === "string" ? row.gender || null : null,
     birthPlace:
       typeof row.birthPlace === "string" ? row.birthPlace.trim() || null : null,
     birthDate: typeof row.birthDate === "string" ? row.birthDate || null : null,
   }))
-  const normalizedDeletedIds = deletedIds.map((id) =>
-    typeof id === "string" ? id.trim() : ""
-  )
-  const requestedIds = [...rows.map((row) => row.id), ...normalizedDeletedIds]
+  const requestedIds = rows.map((row) => row.id)
+  const assignedNis = rows.flatMap(({ nis }) => (nis === null ? [] : [nis]))
   if (
     rows.some(
       (row) =>
         !row.id ||
         row.id.length > 100 ||
-        !isNis(row.nis) ||
-        (row.nisn !== null && !/^\d{4,20}$/.test(row.nisn)) ||
+        (row.nis !== null && !isNis(row.nis)) ||
+        (row.nisn?.length ?? 0) > 30 ||
         (row.gender !== null && !genders.includes(row.gender)) ||
         (row.birthPlace?.length ?? 0) > 100 ||
         (row.birthDate !== null && !isDate(row.birthDate))
     ) ||
-    normalizedDeletedIds.some((id) => !id || id.length > 100) ||
     new Set(requestedIds).size !== requestedIds.length ||
-    new Set(rows.map((row) => row.nis)).size !== rows.length ||
+    new Set(assignedNis).size !== assignedNis.length ||
     new Set(rows.map((row) => row.nisn).filter(Boolean)).size !==
       rows.filter((row) => row.nisn).length
   ) {
@@ -235,9 +245,7 @@ export async function saveStudents(
   }
 
   try {
-    const queries: BatchItem<"pg">[] = normalizedDeletedIds.map((id) =>
-      db.delete(student).where(eq(student.id, id))
-    )
+    const queries: BatchItem<"pg">[] = []
     for (const row of rows) {
       queries.push(
         db

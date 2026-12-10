@@ -6,7 +6,7 @@ export function ReportIdentity({
   details = [],
 }: {
   name: string
-  nis: string
+  nis: string | null
   period: string
   grade?: number
   details?: [string, string | null | undefined][]

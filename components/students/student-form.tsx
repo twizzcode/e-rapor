@@ -44,7 +44,7 @@ export type StudentFormData = {
   id: string
   name: string
   nisn: string
-  nis: string
+  nis: string | null
   admissionDate: string
   birthPlace: string
   birthDate: string
@@ -145,14 +145,12 @@ export function StudentForm({ student }: { student?: StudentFormData }) {
             id="nisn"
             label="NISN"
             value={student?.nisn}
-            inputMode="numeric"
-            maxLength={20}
+            maxLength={30}
           />
           <TextField
             id="nis"
             label="NIS"
-            value={student?.nis}
-            required
+            value={student?.nis ?? undefined}
             inputMode="decimal"
             maxLength={30}
           />

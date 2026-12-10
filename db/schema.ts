@@ -146,7 +146,7 @@ export const student = pgTable("student", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   nisn: text("nisn").unique(),
-  nis: text("nis").notNull().unique(),
+  nis: text("nis").unique(),
   admissionDate: date("admission_date"),
   birthPlace: text("birth_place"),
   birthDate: date("birth_date"),
