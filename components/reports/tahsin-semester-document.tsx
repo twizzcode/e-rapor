@@ -26,7 +26,7 @@ export function TahsinSemesterDocument({
   students: {
     id: string
     name: string
-    nis: string | null
+    nisn: string | null
     payload: TahsinSemesterPayload | null
   }[]
   period: string
@@ -39,7 +39,7 @@ export function TahsinSemesterDocument({
     <div className="monthly-report-document">
       {(students.length
         ? students
-        : [{ id: "blank", name: "", nis: "", payload: null }]
+        : [{ id: "blank", name: "", nisn: "", payload: null }]
       ).map((student) => {
         const payload = student.payload ?? blankSemesterPayload()
         const visibleJuz = visibleExamJuz(payload)
@@ -63,7 +63,7 @@ export function TahsinSemesterDocument({
             <h2>Tahsin &amp; Tahfidz Report - Academic Year {academicYear}</h2>
             <ReportIdentity
               name={student.name}
-              nis={student.nis}
+              nisn={student.nisn}
               period={period}
               details={[
                 ["Qur'an Mentor", mentor.name],

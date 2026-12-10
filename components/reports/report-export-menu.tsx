@@ -236,15 +236,64 @@ function measureReport(report: HTMLElement) {
     ),
     ...artwork.map(({ bounds: image }) => Math.ceil(image.bottom - bounds.top))
   )
+  const headingSelector = "h1, h2, h3, h4"
+  const tableHeadings = new Set<Element>()
+  const tableBlocks: { top: number; bottom: number }[] = []
+  const tables = Array.from(report.querySelectorAll("table")).flatMap(
+    (table) => {
+      const rows = Array.from(table.tBodies).flatMap((body) =>
+        Array.from(body.rows)
+      )
+      if (!table.tHead || !rows.length) return []
+
+      const title =
+        table.previousElementSibling ??
+        table.parentElement?.previousElementSibling
+      const headingElement = title?.matches(headingSelector)
+        ? title
+        : table.tHead
+      if (headingElement === title) tableHeadings.add(title)
+      const y = (value: number) => Math.round(value - bounds.top)
+      const heading = {
+        top: y(headingElement.getBoundingClientRect().top),
+        bottom: y(rows[0].getBoundingClientRect().top),
+      }
+      const rowBlocks = rows.map((row) => {
+        const rect = row.getBoundingClientRect()
+        return { top: y(rect.top), bottom: y(rect.bottom) }
+      })
+      tableBlocks.push(
+        { top: heading.top, bottom: rowBlocks[0].bottom },
+        ...rowBlocks.slice(1)
+      )
+      const rect = table.getBoundingClientRect()
+      const style = getComputedStyle(rows[0].cells[0])
+      return [
+        {
+          heading,
+          body: { top: heading.bottom, bottom: rowBlocks.at(-1)!.bottom },
+          border: {
+            left: rect.left - bounds.left,
+            width: rect.width,
+            thickness: parseFloat(style.borderBottomWidth),
+            color: style.borderBottomColor,
+          },
+        },
+      ]
+    }
+  )
   const blocks = Array.from(
-    report.querySelectorAll("header, footer, h1, h2, h3, h4, thead, tr, dl, p"),
-    (element) => {
+    report.querySelectorAll("header, footer, h1, h2, h3, h4, dl, p")
+  )
+    .filter(
+      (element) => !tableHeadings.has(element) && !element.closest("table")
+    )
+    .map((element) => {
       const rect = element.getBoundingClientRect()
-      const next = element.matches("h1, h2, h3, h4, thead")
+      const next = element.matches(headingSelector)
         ? element.nextElementSibling
         : null
-      const firstRow = next?.querySelector("tbody tr, tr")
-      const following = firstRow ?? next?.firstElementChild ?? next
+      const following = next?.firstElementChild ?? next
       const images = artwork.filter(({ footer }) => footer === element)
       const top = Math.min(rect.top, ...images.map(({ bounds }) => bounds.top))
       const bottom = Math.max(
@@ -255,15 +304,25 @@ function measureReport(report: HTMLElement) {
         top: Math.floor(top - bounds.top),
         bottom: Math.ceil(bottom - bounds.top),
       }
-    }
-  )
+    })
 
   // ponytail: preserve measured blocks when they fit; split oversized content across sheets.
   return {
     bounds,
     mmPerPixel,
     top,
-    ranges: reportPageRanges(top, bottom, pageHeight, blocks),
+    ranges: reportPageRanges(
+      top,
+      bottom,
+      pageHeight,
+      [...blocks, ...tableBlocks],
+      tables
+    ).map((range) => ({
+      ...range,
+      border: tables.find(
+        ({ body }) => range.bottom > body.top && range.bottom < body.bottom
+      )?.border,
+    })),
   }
 }
 
@@ -298,20 +357,42 @@ async function addReportPages(pdf: JsPdf, report: HTMLElement) {
     throw new Error("Could not load the school stamp.")
   }
 
-  for (const [index, range] of ranges.entries()) {
-    const height = range.bottom - range.top
-    const canvas = await html2canvas(report, {
+  const capture = ({ top, bottom }: { top: number; bottom: number }) =>
+    html2canvas(report, {
       x: 0,
-      y: range.top,
+      y: top,
       width: Math.ceil(bounds.width),
-      height,
+      height: bottom - top,
       scale: 2,
       useCORS: true,
       backgroundColor: "#ffffff",
       logging: false,
       ignoreElements: (element) => element.matches(stampSelector),
     })
+
+  for (const [index, range] of ranges.entries()) {
     if (index > 0) pdf.addPage()
+    const height = range.bottom - range.top
+    const headingHeight = range.heading
+      ? range.heading.bottom - range.heading.top
+      : 0
+    if (range.heading) {
+      const heading = await capture(range.heading)
+      try {
+        pdf.addImage(
+          heading,
+          "PNG",
+          0,
+          top * mmPerPixel,
+          A4_WIDTH_MM,
+          headingHeight * mmPerPixel
+        )
+      } finally {
+        heading.width = 0
+        heading.height = 0
+      }
+    }
+    const canvas = await capture(range)
     try {
       // Draw stamps separately so the PDF does not depend on CSS capture of the overlay.
       const context = canvas.getContext("2d")!
@@ -336,11 +417,21 @@ async function addReportPages(pdf: JsPdf, report: HTMLElement) {
         )
       }
       context.globalAlpha = 1
+      if (range.border) {
+        const { left, width, thickness, color } = range.border
+        context.fillStyle = color
+        context.fillRect(
+          left * scale,
+          canvas.height - thickness * scale,
+          width * scale,
+          thickness * scale
+        )
+      }
       pdf.addImage(
         canvas,
         "PNG",
         0,
-        top * mmPerPixel,
+        (top + headingHeight) * mmPerPixel,
         A4_WIDTH_MM,
         height * mmPerPixel,
         `report-sheet-${pdf.getNumberOfPages()}`
@@ -371,19 +462,24 @@ function mountReportPreview(reports: HTMLElement[]) {
       for (const range of ranges) {
         const sheet = document.createElement("div")
         sheet.className = "report-preview-sheet"
-        const crop = document.createElement("div")
-        crop.className = "report-preview-crop"
-        crop.style.top = `${top}px`
-        crop.style.height = `${range.bottom - range.top}px`
-        const copy = report.cloneNode(true) as HTMLElement
-        copy.classList.remove("report-preview-source")
-        copy.querySelectorAll("img").forEach((image) => {
-          image.loading = "eager"
-        })
-        copy.style.boxShadow = "none"
-        copy.style.marginTop = `${-range.top}px`
-        crop.append(copy)
-        sheet.append(crop)
+        let contentTop = top
+        if (range.heading) {
+          appendReportCrop(sheet, report, range.heading, top)
+          contentTop += range.heading.bottom - range.heading.top
+        }
+        const crop = appendReportCrop(sheet, report, range, contentTop)
+        if (range.border) {
+          const { left, width, thickness, color } = range.border
+          const line = document.createElement("div")
+          Object.assign(line.style, {
+            position: "absolute",
+            bottom: "0",
+            left: `${left}px`,
+            width: `${width}px`,
+            borderBottom: `${thickness}px solid ${color}`,
+          })
+          crop.append(line)
+        }
         preview.append(sheet)
       }
     }
@@ -416,6 +512,28 @@ function mountReportPreview(reports: HTMLElement[]) {
       }
     },
   }
+}
+
+function appendReportCrop(
+  sheet: HTMLElement,
+  report: HTMLElement,
+  range: { top: number; bottom: number },
+  top: number
+) {
+  const crop = document.createElement("div")
+  crop.className = "report-preview-crop"
+  crop.style.top = `${top}px`
+  crop.style.height = `${range.bottom - range.top}px`
+  const copy = report.cloneNode(true) as HTMLElement
+  copy.classList.remove("report-preview-source")
+  copy.querySelectorAll("img").forEach((image) => {
+    image.loading = "eager"
+  })
+  copy.style.boxShadow = "none"
+  copy.style.marginTop = `${-range.top}px`
+  crop.append(copy)
+  sheet.append(crop)
+  return crop
 }
 
 function getPages(pageSelector: string) {

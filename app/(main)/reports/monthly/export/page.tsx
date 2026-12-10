@@ -61,7 +61,7 @@ export default async function MonthlyReportExportPage({
       .select({
         id: monthlyReport.id,
         studentName: student.name,
-        nis: student.nis,
+        nisn: student.nisn,
         subjectLevels: monthlyReport.subjectLevels,
         personalSocialLevels: monthlyReport.personalSocialLevels,
         generalComment: monthlyReport.generalComment,
@@ -201,7 +201,7 @@ export default async function MonthlyReportExportPage({
           students={reports.map((report) => ({
             id: report.id,
             name: report.studentName,
-            nis: report.nis,
+            nisn: report.nisn,
             subjectLevels: report.subjectLevels,
             personalSocialLevels: report.personalSocialLevels,
             generalComment: report.generalComment,

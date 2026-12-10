@@ -42,7 +42,7 @@ export function SemesterReportDocument({
   students: {
     id: string
     name: string
-    nis: string | null
+    nisn: string | null
     subjectScores: Record<string, number | null>
     personalSocialLevels: Record<string, string>
     generalComment: string
@@ -66,7 +66,7 @@ export function SemesterReportDocument({
           <h2>Student Report - Academic Year {academicYear}</h2>
           <ReportIdentity
             name={student.name}
-            nis={student.nis}
+            nisn={student.nisn}
             grade={grade}
             period={period}
           />

@@ -11,7 +11,7 @@ import { formatReportIssueDate } from "../lib/report-date"
 
 assert.match(
   renderToStaticMarkup(
-    <ReportIdentity name="Student" nis={null} period="December 2026" />
+    <ReportIdentity name="Student" nisn={null} period="December 2026" />
   ),
   /<dt>Student ID<\/dt><dd>: <\/dd>/
 )
@@ -70,16 +70,16 @@ const report = renderToStaticMarkup(
       {
         id: "1",
         name: "Student One",
-        nis: "123",
+        nisn: "1.250001",
         payload: null,
       },
-      { id: "2", name: "Student Two", nis: "124", payload },
+      { id: "2", name: "Student Two", nisn: "124", payload },
     ]}
   />
 )
 assert.equal((report.match(/data-report-page/g) ?? []).length, 2)
 assert.match(report, /<dt>Name<\/dt><dd>: Student One<\/dd>/)
-assert.match(report, /<dt>Student ID<\/dt><dd>: 123<\/dd>/)
+assert.match(report, /<dt>Student ID<\/dt><dd>: 1\.250001<\/dd>/)
 assert.match(report, /<dt>Period<\/dt><dd>: First Semester 2026\/2027<\/dd>/)
 assert.doesNotMatch(report, /<dt>(Class|Halaqah Group)<\/dt>/)
 assert.match(report, /<td>0<\/td><td>Maqbul<\/td>/)
@@ -112,6 +112,7 @@ const tahsinMonthly = renderToStaticMarkup(
       {
         id: "1",
         name: "Student One",
+        nisn: "1.250001",
         levelCategory: "",
         weeks: [],
         targetAchievement: "",
@@ -127,6 +128,7 @@ assert.match(
   tahsinMonthly,
   /<footer[^>]*>[\s\S]*Teacher Signature:[\s\S]*alt="School stamp"[^>]*class="report-stamp"[\s\S]*<\/footer>/
 )
+assert.match(tahsinMonthly, /<span>Student ID<\/span><span>:<\/span><strong>1\.250001<\/strong>/)
 assert.doesNotMatch(tahsinMonthly, /6 Desember 2026|6 Dec 2026/)
 
 const academic = {
@@ -140,7 +142,7 @@ const academic = {
 const student = {
   id: "1",
   name: "Student One",
-  nis: "123",
+  nisn: "1.250001",
   personalSocialLevels: {},
   generalComment: "",
   reportDate: payload.issueDate,
@@ -161,6 +163,7 @@ for (const document of [
   />,
 ]) {
   const markup = renderToStaticMarkup(document)
+  assert.match(markup, /<dt>Student ID<\/dt><dd>: 1\.250001<\/dd>/)
   assert.match(markup, /<footer class="report-signatures">/)
   assert.doesNotMatch(markup, /6 Desember 2026|6 Dec 2026/)
 }

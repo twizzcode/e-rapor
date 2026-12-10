@@ -40,7 +40,7 @@ export function MonthlyReportDocument({
   students: {
     id: string
     name: string
-    nis: string | null
+    nisn: string | null
     subjectLevels: Record<string, string>
     personalSocialLevels: Record<string, string>
     generalComment: string
@@ -77,7 +77,7 @@ export function MonthlyReportDocument({
           <h2>Monthly Student Report</h2>
           <ReportIdentity
             name={student.name}
-            nis={student.nis}
+            nisn={student.nisn}
             grade={grade}
             period={period}
           />

@@ -69,7 +69,7 @@ export default async function SemesterReportExportPage({
       .select({
         id: semesterReport.id,
         studentName: student.name,
-        nis: student.nis,
+        nisn: student.nisn,
         subjectScores: semesterReport.subjectScores,
         personalSocialLevels: semesterReport.personalSocialLevels,
         generalComment: semesterReport.generalComment,
@@ -208,7 +208,7 @@ export default async function SemesterReportExportPage({
           students={reports.map((report) => ({
             id: report.id,
             name: report.studentName,
-            nis: report.nis,
+            nisn: report.nisn,
             subjectScores: report.subjectScores,
             personalSocialLevels: report.personalSocialLevels,
             generalComment: report.generalComment,

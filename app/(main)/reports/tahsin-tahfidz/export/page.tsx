@@ -65,6 +65,7 @@ export default async function TahsinTahfidzExportPage({
       .select({
         id: tahsinTahfidzReport.id,
         studentName: student.name,
+        nisn: student.nisn,
         levelCategory: tahsinTahfidzReport.levelCategory,
         weeks: tahsinTahfidzReport.weeks,
         targetAchievement: tahsinTahfidzReport.targetAchievement,
@@ -144,6 +145,7 @@ export default async function TahsinTahfidzExportPage({
           students={reports.map((report) => ({
             id: report.id,
             name: report.studentName,
+            nisn: report.nisn,
             levelCategory: report.levelCategory,
             weeks: report.weeks,
             targetAchievement: report.targetAchievement,

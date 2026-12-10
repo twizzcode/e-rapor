@@ -29,6 +29,7 @@ export function TahsinTahfidzReportDocument({
   students: {
     id: string
     name: string
+    nisn: string | null
     levelCategory: string
     weeks: TahsinTahfidzWeek[]
     targetAchievement: string
@@ -57,6 +58,7 @@ export function TahsinTahfidzReportDocument({
 
             <ReportSection title="Student Identity">
               <Identity label="Student Name" value={student.name} />
+              <Identity label="Student ID" value={student.nisn ?? ""} />
               <Identity
                 label="Class/Grade"
                 value={`${classGroup.name} / ${grade}`}

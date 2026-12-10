@@ -63,7 +63,7 @@ export default async function Page({
       .select({
         id: student.id,
         name: student.name,
-        nis: student.nis,
+        nisn: student.nisn,
         payload: tahsinSemesterReport.payload,
       })
       .from(quranGroupMember)

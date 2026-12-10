@@ -1,19 +1,19 @@
 export function ReportIdentity({
   name,
-  nis,
+  nisn,
   period,
   grade,
   details = [],
 }: {
   name: string
-  nis: string | null
+  nisn: string | null
   period: string
   grade?: number
   details?: [string, string | null | undefined][]
 }) {
   const fields = [
     ["Name", name],
-    ["Student ID", nis],
+    ["Student ID", nisn],
     ...(grade === undefined ? [] : [["Grade", grade]]),
     ["Period", period],
     ...details,
